@@ -1,3 +1,5 @@
+# Copyright (c) 2026-2027 The Nimbus Project.
+# SPDX-License-Identifier: AGPL-3.0-only
 [Unit]
 Description=Aetherion headless display: 1920x1080 virtual monitor when none is attached
 After=systemd-udev-settle.service sys-kernel-debug.mount

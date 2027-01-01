@@ -1,3 +1,5 @@
+# Copyright (c) 2026-2027 The Nimbus Project.
+# SPDX-License-Identifier: AGPL-3.0-only
 [Unit]
 Description=Aetherion computer-use input daemon
 

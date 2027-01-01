@@ -325,7 +325,7 @@ class WindowPolicy(unittest.TestCase):
         w = dict(rect=[10,20,100,50],screen=[400,400],covered=False,monitors=1)
         for ident,dx,dy in [(None,2,3),("fixture",-1,-2)]:
             d.window_id = ident
-            with tempfile.TemporaryDirectory(dir=".") as directory, socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM) as sock:
+            with tempfile.TemporaryDirectory(prefix="acu-") as directory, socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM) as sock:
                 path = os.path.abspath(directory+"/w")
                 sock.bind(path)
                 sock.settimeout(.5)

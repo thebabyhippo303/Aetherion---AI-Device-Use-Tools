@@ -4,7 +4,7 @@
 # install.sh            (run ON the machine that is to be seen and driven: Ubuntu with GNOME on Wayland, a logged-in desktop)
 # Sets up an Ubuntu GNOME-on-Wayland machine for the Aetherion Linux computer-use driver.
 # Idempotent: every step checks current state first. Needs sudo once for packages and services.
-#   1 packages: ydotool, tesseract-ocr, python3-scipy / numpy / pil / dbus / gi
+#   1 packages: ydotool, tesseract-ocr, ffmpeg, python3-scipy / numpy / pil / dbus / gi / gst-1.0, PipeWire GStreamer plugins
 #   2 the input service (ydotoold on /run/aetherion-computer-use/ydotool.sock, owned by this user)
 #   3 the stored answer that lets the driver take screenshots; the desktop extension (capture orb + window bridge), enabled
 #   install.sh --headless  for a machine with NO monitor attached: also gives it a 1920x1080 screen at every boot (headless_display.py)
@@ -13,7 +13,7 @@
 # login manager so the desktop comes back by itself (everything open on that desktop closes; ssh jobs are not touched).
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd -P); TOOL=$(dirname "$HERE"); UIDN=$(id -u); GIDN=$(id -g); EXT=aetherion-capture-orb@aetherion.local
-need=(); for p in ydotool tesseract-ocr python3-scipy python3-numpy python3-pil python3-dbus python3-gi; do dpkg -s "$p" >/dev/null 2>&1 || need+=("$p"); done
+need=(); for p in ydotool tesseract-ocr ffmpeg python3-scipy python3-numpy python3-pil python3-dbus python3-gi python3-gst-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-pipewire gstreamer1.0-plugins-good; do dpkg -s "$p" >/dev/null 2>&1 || need+=("$p"); done
 [ ${#need[@]} -eq 0 ] || { echo "installing: ${need[*]}"; sudo apt-get install -y "${need[@]}" >/dev/null || { echo "INSTALL-FAILED packages"; exit 1; }; }
 U=/etc/systemd/system/aetherion-computer-use-input.service
 want=$(sed "s/@UID@/$UIDN/; s/@GID@/$GIDN/" "$HERE/aetherion-computer-use-input.service")
