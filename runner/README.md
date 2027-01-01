@@ -158,3 +158,11 @@ python3 -B -m unittest discover -p 'test_*.py'
 The runner is run as a program against a local HTTP server that plays the model. The driver is either the Android server
 of this repository (its handshake, its tool list and the one tool that reads the picture cache; it needs Pillow and NumPy)
 or `fake_driver.py`, a stand-in that returns made-up pictures and clips. The frame test is skipped without `ffmpeg`.
+
+## A run with an open-weight model
+
+A 9-billion-parameter vision model based on Qwen 3.5 (Q6_K, served by llama.cpp on a 12 GB RTX 5070) was asked to find
+the Android version on an Android 13 handheld through the Android driver, with 7 of its tools offered. It attached the
+device, opened Settings, scrolled, opened "About handheld console" and answered 13, which the device confirms. It first
+swiped outside the picture and recovered once the driver's error named the picture's size. This is one run of one easy
+task; it says nothing about harder ones.

@@ -199,7 +199,8 @@ def dev_xy(x, y):
     w, h = STATE["size"][s]
     X, Y = round(x / k), round(y / k)
     if not (0 <= X < w and 0 <= Y < h):
-        raise ValueError(f"({x}, {y}) is outside the last picture")
+        raise ValueError(f"({x}, {y}) is outside the last picture, which is {round(w * k)} x {round(h * k)}; "
+                         "give coordinates in that picture's pixels")
     return X, Y
 
 
