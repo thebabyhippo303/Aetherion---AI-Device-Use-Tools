@@ -1,0 +1,10 @@
+/* Copyright (c) 2026-2027 The Nimbus Project.
+ * SPDX-License-Identifier: AGPL-3.0-only */
+.aetherion-capture-orb {
+    width: 54px;
+    height: 54px;
+    border-radius: 999px;
+    border: 2px solid #d8b4fe;
+    background-color: #a855f7;
+    box-shadow: 0 0 18px 6px rgba(168, 85, 247, 0.85);
+}

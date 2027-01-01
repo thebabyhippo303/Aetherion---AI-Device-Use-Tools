@@ -1,0 +1,19 @@
+[Unit]
+Description=Aetherion computer-use input daemon
+
+[Service]
+Type=simple
+RuntimeDirectory=aetherion-computer-use
+RuntimeDirectoryMode=0755
+ExecStart=/usr/bin/ydotoold --socket-path=/run/aetherion-computer-use/ydotool.sock --socket-own=@UID@:@GID@ --socket-perm=0600
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_CHOWN
+DevicePolicy=closed
+DeviceAllow=/dev/uinput rw
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

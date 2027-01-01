@@ -1,0 +1,7 @@
+{
+  "uuid": "aetherion-capture-orb@aetherion.local",
+  "name": "Aetherion Capture Orb",
+  "description": "GNOME Shell window bridge and subtle capture indicator for Aetherion computer use.",
+  "shell-version": ["50"],
+  "version": 1
+}

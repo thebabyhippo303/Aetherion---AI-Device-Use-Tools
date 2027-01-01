@@ -1,0 +1,13 @@
+[Unit]
+Description=Aetherion headless display: 1920x1080 virtual monitor when none is attached
+After=systemd-udev-settle.service sys-kernel-debug.mount
+Before=display-manager.service gdm.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/bin/sleep 3
+ExecStart=/usr/bin/python3 @TOOL@/desktop/headless_display.py
+
+[Install]
+WantedBy=graphical.target
