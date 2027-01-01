@@ -1,5 +1,7 @@
 # Aetherion
 
+![Aetherion: a golden armillary sphere above the Earth](assets/aetherion-banner.png)
+
 Tools that let a multimodal model see and drive a real computer or Android device: screenshots, short H.264 clips for
 models that accept video, on-screen text and controls, mouse, keyboard, touch and gamepads. Each driver is an MCP
 server, so any MCP client can use it.
@@ -14,6 +16,8 @@ server, so any MCP client can use it.
 
 Each folder's README has its requirements, setup and limits. The ring buffers are described in
 [`linux/RING-BUFFERS.md`](linux/RING-BUFFERS.md).
+
+The technical paper: [PDF](paper/Aetherion_Technical_Paper.pdf) · [Markdown](paper/Aetherion_Technical_Paper.md).
 
 ## Use it responsibly
 
