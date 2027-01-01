@@ -103,6 +103,10 @@ KEYS = {
     "left": 0xFF51, "up": 0xFF52, "right": 0xFF53, "down": 0xFF54,
     "home": 0xFF50, "end": 0xFF57, "page_up": 0xFF55, "page_down": 0xFF56, "insert": 0xFF63,
     "shift": 0xFFE1, "control": 0xFFE3, "ctrl": 0xFFE3, "alt": 0xFFE9, "super": 0xFFEB,
+    "minus": 0x002D, "hyphen": 0x002D, "plus": 0x002B, "equal": 0x003D, "equals": 0x003D,
+    "underscore": 0x005F, "comma": 0x002C, "period": 0x002E, "dot": 0x002E,
+    "slash": 0x002F, "backslash": 0x005C, "semicolon": 0x003B, "colon": 0x003A,
+    "apostrophe": 0x0027, "grave": 0x0060, "bracketleft": 0x005B, "bracketright": 0x005D,
 }
 KEYS.update({f"f{i}": 0xFFBD + i for i in range(1, 13)})
 KEY_ALIASES = {alias.lower():canonical.lower() for canonical, aliases in agnostic.SHARED_KEYS["aliases"].items()

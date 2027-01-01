@@ -93,6 +93,14 @@ class FunctionKeys(unittest.TestCase):
         self.assertEqual(server.KEYS["f3"], 0xFFC0)
         self.assertEqual(server.KEYS["f12"], 0xFFC9)
 
+    def test_punctuation_key_names_resolve_to_x11_keysyms(self):
+        desk = server.Desktop()
+        for name, expected in (("minus", 0x002D), ("hyphen", 0x002D), ("plus", 0x002B),
+                               ("equal", 0x003D), ("equals", 0x003D), ("underscore", 0x005F),
+                               ("comma", 0x002C), ("period", 0x002E), ("slash", 0x002F),
+                               ("bracketleft", 0x005B), ("bracketright", 0x005D)):
+            self.assertEqual(desk.keysym(name), expected)
+
 
 if __name__ == "__main__":
     unittest.main()
