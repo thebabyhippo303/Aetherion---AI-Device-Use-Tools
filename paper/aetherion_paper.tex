@@ -1,0 +1,163 @@
+% Copyright (c) 2026-2027 The Nimbus Project.
+% SPDX-License-Identifier: AGPL-3.0-only
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[margin=0.70in,top=0.78in,bottom=0.80in]{geometry}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\title{\textbf{Aetherion: Model-Agnostic Multi-OS Device-Use MCP Architecture with Bounded Rolling Ring Buffers and On-Demand H.264 Video Perception}}
+\author{
+  \textbf{The Nimbus Project}\\
+  \texttt{https://github.com/thebabyhippo303/Aetherion---AI-Device-Use-Tools}
+}
+\date{January 1, 2027}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Interactive computer-use and device-use agents are commonly built around slow, vendor-locked cloud browsers or single-frame screenshot loops operating at $0.25$--$0.5\,\text{Hz}$. Prior empirical multi-agent studies on real desktop hardware (\emph{Musuhi}, Nov--Dec 2026) demonstrated that $0.25$--$0.5\,\text{Hz}$ still-frame perception fails systematically whenever environments evolve faster than a single request-response cycle, pinpointing $\sim 5$--$10\,\text{Hz}$ as the effective visual bandwidth required to close control loops on $60\,\text{Hz}$ interactive applications, while exposing practical long-horizon failure modes including memory-backed \texttt{/tmp} exhaustion, stale-frame misclicks, and focus collisions with local users.
+
+We present \textbf{Aetherion}, a dual-licensed (\texttt{AGPL-3.0-only} or Commercial) model-agnostic suite of native Model Context Protocol (MCP) device-use servers for \textbf{Linux} (56 tools, GNOME/Wayland + PipeWire + \texttt{ydotool}), \textbf{Windows} (54 tools, zero-dependency \texttt{.NET Framework 4} native C\# agent using DXGI Desktop Duplication, \texttt{PrintWindow}, \texttt{SendInput}, UI Automation, and \texttt{Windows.Media.Ocr}), and \textbf{Android} (34 tools, host-only \texttt{adb} with zero device-side app installation), unified by a generic SSH stdio relay and an open-weight multimodal runner. At the core of Aetherion is a \textbf{three-layer bounded ring-buffer architecture} adapted from fixed-budget circular buffers used in static console recompilation runtimes: (1) an in-memory rolling frame ring (\texttt{RawRing(64)}, $400\,\text{MB}$ cap, adaptive $85$--$200\,\text{ms}$ cadence yielding $5.0$--$11.8\,\text{Hz}$ across VGA to $4\text{K}$ UHD) feeding on-demand \texttt{live\_clip} H.264 (\texttt{libx264}) video perception for video-native models and $2{\times}2$/$3{\times}2$ \texttt{burst\_sheet} grids for image-only models; (2) a shared cross-process on-disk ring cache ($10\,\text{GB}$ FIFO cap with \texttt{flock}/atomic publish and a $10\,\text{GB}$ Windows minimum free-space safety floor); and (3) a priority-shedding SQLite diagnostic archive preserving mismatch evidence under backpressure. Across real Linux Wayland, Windows 11, and Snapdragon 865 / Android 13 hardware plus the standalone Python-stdlib open-weight runner, Aetherion passes $339$ automated unit tests ($0$ failures), real hardware OCR, real H.264 MP4 clip encoding, and sub-millisecond ($0.34\,\text{ms}$) synchronized multi-controller virtual gamepad dispatch.
+\end{abstract}
+
+\section{Introduction}
+Operating real desktop and mobile software through multimodal language models imposes systems constraints fundamentally distinct from headless DOM automation. Real applications span native Wayland compositors, DirectX/Vulkan graphics windows, modal file dialogs, multi-monitor DPI scaling, and mobile handheld screens where browser-only automation (WebDriver, CDP, Playwright) does not apply.
+
+Three structural failure modes dominate conventional screenshot-loop agents:
+\begin{enumerate}
+  \item \textbf{Visuomotor Bandwidth Collapse:} Single-frame request-response loops yield $0.25$--$0.5\,\text{Hz}$ effective observation rates, missing motion trajectories, transient toasts, and timing windows in $60\,\text{Hz}$ interactive applications~\cite{musuhi}.
+  \item \textbf{Unbounded Storage \& Memory Exhaustion:} Saving full-resolution screenshots into memory-backed temporary filesystems (\texttt{/tmp}) exhausts host RAM during multi-hour sessions, while naive in-memory capture buffers trigger garbage-collection stalls.
+  \item \textbf{Unsafe Actuation \& Vendor Lock-In:} Tightly coupling desktop capture to one proprietary model vendor prevents open-weight and cross-lab multimodal models from operating local hardware, while unguarded clicks cause stale-frame errors, hidden-window misclicks, and focus fights with local users.
+\end{enumerate}
+
+\textbf{Aetherion} resolves these constraints by pairing a shared, model-agnostic MCP contract across Linux, Windows, and Android with a \textbf{three-layer bounded ring-buffer stack}, on-demand H.264 lookback clips (\texttt{live\_clip}), stale-frame input guards (\texttt{live\_guard}), masked before/after visual proof strips, local closed-loop event/reflex watchers, and opt-in human-presence takeover yielding (Figure~\ref{fig:arch}).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_aetherion_architecture.png}
+  \caption{\textbf{Aetherion Model-Agnostic Multi-OS MCP Architecture.} Any video-native or vision-only frontier/open-weight model drives native Linux (56 tools), Windows (54 tools), and Android (34 tools) devices over standard JSON-RPC 2.0 MCP stdio or SSH relay, backed by a shared 10\,GB disk ring and rolling H.264 lookback clips.}
+  \label{fig:arch}
+\end{figure*}
+
+\section{Unified Multi-OS Agnostic MCP Architecture}
+Rather than exposing divergent platform-specific schemas, Aetherion enforces one shared tool table, coordinate convention, key-alias grammar, and reply structure across desktop operating systems (derived programmatically from \texttt{linux/server.py} and \texttt{linux/agnostic.py} via \texttt{windows/gen\_tools.py}):
+
+\begin{itemize}
+  \item \textbf{Linux Desktop Driver (\texttt{linux/}, 56 tools):} Runs on GNOME/Wayland using focus-free compositor window-actor capture, PipeWire live video streams, virtual HID input via \texttt{ydotool} (\texttt{/run/aetherion-computer-use/ydotool.sock}), AT-SPI accessibility inspection, Tesseract OCR, Mutter \texttt{IdleMonitor} presence detection, and optional \texttt{uinput} virtual gamepads (\texttt{Aetherion Virtual Pad P1..PN}).
+  \item \textbf{Windows Desktop Driver (\texttt{windows/}, 54 tools):} Compiles directly on the Windows host with zero external runtime dependencies using the built-in \texttt{.NET Framework 4} \texttt{csc.exe} compiler into two native x64 binaries (\texttt{AetherionWinCU.exe} and \texttt{AetherionWinCU-agent.exe}). The agent runs un-elevated inside the user's interactive desktop session (via a logon scheduled task) serving per-user named pipes; an SSH PowerShell/Python stdio relay (\texttt{remote.py} + \texttt{relay.ps1}) bridges remote clients across LAN with automatic reconnect and inline clip staging. Capture uses DXGI Desktop Duplication ($\sim 15\,\text{FPS}$ on change) with \texttt{PrintWindow} fallback for covered windows; input uses scan-code \texttt{SendInput}; UI inspection combines Windows UI Automation with native \texttt{Windows.Media.Ocr}; optional virtual Xbox 360 pads use ViGEmBus with delta-probed XInput slot verification.
+  \item \textbf{Android Device Driver (\texttt{android/}, 34 tools):} Operates phones, handhelds, and emulators strictly from the host over \texttt{adb} with zero device-side APK installation. Live feeds decode \texttt{adb exec-out screenrecord --output-format=h264} through host \texttt{ffmpeg} into a rolling frame ring; text tools use Tesseract OCR; gamepad tools support both the device's own input node (steerable pad jobs with HUD meter thresholds and reflex reactions) and 1--4 extra virtual UHID gamepads via \texttt{/system/bin/hid}.
+\end{itemize}
+
+Every desktop input call supports \texttt{pixel} or \texttt{window\_fraction} coordinates, explicit single-window attachment (\texttt{attach\_window}) without raising focus on reads, chained multi-step \texttt{input\_sequence} with continuous key holds across step boundaries, \texttt{act\_and\_observe} masked before/after visual diff strips, and \texttt{broadcast\_keys} across up to 8 windows.
+
+\section{Three-Layer Bounded Ring-Buffer Architecture}
+In static console recompilation runtimes, audio mixers, video decoders, and deterministic frame/input recorders sustain hours of $60\,\text{Hz}$ operation inside strict memory budgets by relying on \textbf{preallocated fixed-size circular buffers} with oldest-first overwrite and decoupled producer/consumer indexing~\cite{lamport,torquati,disruptor,pipewire,himmelbauer}. Aetherion translates that exact discipline into a three-layer ring-buffer stack spanning RAM, shared persistent disk, and diagnostic SQLite storage (Figure~\ref{fig:rings}).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_three_layer_ring_buffers.png}
+  \caption{\textbf{Three-Layer Bounded Ring-Buffer Architecture.} Layer 1 bounds in-memory lookback frames for on-demand H.264 clip and burst-sheet synthesis; Layer 2 enforces a shared cross-process 10\,GB oldest-first disk ring (with a 10\,GB minimum free-space guard on Windows); Layer 3 preserves high-priority mismatch evidence in a quota-bounded SQLite archive.}
+  \label{fig:rings}
+\end{figure*}
+
+\subsection{Layer 1: In-Memory Rolling Frame Ring}
+On Linux (\texttt{linux/live\_feed.py}), each active PipeWire window feed maintains a preallocated 64-slot circular array (\texttt{RawRing(64)}) bounded jointly by a $400\,\text{MB}$ byte budget ($4\,\text{B/px}$ RGB buffer accounting) and a $5{,}000\,\text{ms}$ rolling horizon. Evicted slots are overwritten with \texttt{None} immediately so frame buffers remain reclaimable. Rather than truncating the 5-second lookback on high-DPI displays, \texttt{Feed.remember()} adapts its capture sampling interval $\Delta t$ dynamically:
+\begin{equation}
+  \Delta t_{\text{ms}} = \max\!\left(85,\; \min\!\left(200,\; \left\lfloor \frac{5000 \cdot B_{\text{frame}}}{400{,}000{,}000} \right\rfloor \right)\right)
+\end{equation}
+where $B_{\text{frame}} = 4 W H$ bytes. As shown in Figure~\ref{fig:perf}a, this guarantees \textbf{$11.8\,\text{Hz}$} ($85\,\text{ms}$) at VGA/720p, \textbf{$9.7\,\text{Hz}$} ($103\,\text{ms}$) at 1080p, \textbf{$5.4\,\text{Hz}$} ($184\,\text{ms}$) at 1440p, and \textbf{$5.0\,\text{Hz}$} ($200\,\text{ms}$) at $2880{\times}1620$ and $4\text{K}$ UHD---keeping effective capture continuously inside the $5$--$10\,\text{Hz}$ visuomotor band without exceeding $400\,\text{MB}$.
+
+Windows (\texttt{windows/agent/Live.cs}) maintains an equivalent rolling ring of up to 40 scaled thumbnails ($480\,\text{px}$ max width at $125\,\text{ms}$ cadence) plus the latest full-resolution frame; Android (\texttt{android/pad\_feed.py}) maintains a rolling \texttt{deque} of up to 40 decoded \texttt{screenrecord} frames ($\ge 150\,\text{ms}$ spacing, $6.0\,\text{s}$ horizon).
+
+\subsection{Layer 2: Shared Cross-Process On-Disk Ring Cache}
+All drivers write stills and clips to a single persistent disk root (\texttt{\$AETHERION\_CACHE}, default \texttt{\~/.cache/aetherion} on Unix and \texttt{\%LOCALAPPDATA\%\textbackslash aetherion-screens} on Windows---never memory-backed \texttt{/tmp}) split into \texttt{computer-use/} and \texttt{device-use/} subdirectories under one global $10\,\text{GB}$ cap (\texttt{AETHERION\_CACHE\_BYTES}). On Unix (\texttt{common/screen\_cache.py}), writers acquire an exclusive \texttt{fcntl.flock} on \texttt{.cache.lock}, evict the oldest UID-owned media files (\texttt{.webp}, \texttt{.png}, \texttt{.jpg}, \texttt{.mp4}, \texttt{.webm} sorted by \texttt{st\_mtime\_ns}) until incoming bytes fit, write to \texttt{.<name>.part} (\texttt{0o600}, \texttt{O\_CREAT|O\_EXCL}), and atomically \texttt{os.replace()} into place. On Windows (\texttt{windows/agent/Desktop.cs} \texttt{Ring}), an additional \textbf{$10\,\text{GB}$ minimum free-disk safety floor} (\texttt{AETHERION\_MIN\_FREE\_BYTES}) refuses new writes before host storage can be starved.
+
+For remote SSH sessions, \texttt{common/clip\_relay.py} intercepts inline base64 \texttt{\_clip\_b64} payloads inside the existing MCP JSON-RPC response (avoiding a second SSH connection and bypassing JSON deserialization on ordinary screenshot replies) and stages each MP4 directly into the caller's local shared disk ring.
+
+\subsection{Layer 3: Priority-Shedding SQLite Frame Archive}
+On Linux (\texttt{linux/frame\_archive.py}), promoted observations flow through a bounded async queue ($12$ items / $64\,\text{MB}$) into quota-bounded subdirectories indexed by \texttt{frames.sqlite3} (\texttt{PRAGMA max\_page\_count=4096}). Under bursty backpressure, pending writes shed strictly by priority:
+\begin{equation}
+  \text{still\_index}\,(0) < \text{wake}\,(1) < \text{job}\,(2) < \text{mismatch}\,(3)
+\end{equation}
+guaranteeing that failure/mismatch captures survive saturation. Independent quotas ($3.98\,\text{GB}$ for \texttt{wake}; $1.98\,\text{GB}$ for \texttt{job}+\texttt{mismatch}) sit inside the shared $10\,\text{GB}$ ring, with crash-safe orphan \texttt{.part}/\texttt{.webp} cleanup on startup.
+
+\section{On-Demand H.264 Perception \& Guarded Control}
+Instead of streaming continuous video to a single vendor's cloud server, Aetherion keeps capture 100\% local and generates compact perception payloads \emph{on demand}:
+\begin{itemize}
+  \item \textbf{Video-Native Models (\texttt{live\_clip}):} Resamples the Layer-1 rolling ring at exact wall-clock pacing ($4$--$20\,\text{FPS}$, default $10\,\text{FPS}$; $400$--$5{,}000\,\text{ms}$ lookback, default $3{,}500\,\text{ms}$; max $100$ frames; even dimensions for \texttt{yuv420p}) through \texttt{ffmpeg} (\texttt{libx264 -preset ultrafast -crf 28 -movflags +faststart}). Generation counters invalidate clips if the window closes or resizes mid-encode.
+  \item \textbf{Vision-Only Multimodal Models (\texttt{burst\_sheet}):} Composes $2{\times}2$ or $3{\times}2$ chronological contact sheets directly from the same rolling ring with zero extra capture overhead.
+  \item \textbf{Local Closed-Loop Execution:} \texttt{watch}/\texttt{await\_event} wait locally without polling; \texttt{live\_guard} aborts input if frame sequence, generation, age, or region stability drifted; \texttt{start\_tracker}, \texttt{start\_reflex}, and \texttt{start\_checked\_chain} execute sub-second color/edge tracking and reflex rules locally on the host.
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_perception_and_verification.png}
+  \caption{\textbf{(a) Adaptive In-Memory Ring Cadence vs.\ Display Resolution:} Linux \texttt{RawRing(64)} stays continuously in the $5.0$--$11.8\,\text{Hz}$ visuomotor band from VGA to $4\text{K}$ UHD within a strict $400\,\text{MB}$ cap, $10\times$--$47\times$ above the $0.25$--$0.5\,\text{Hz}$ still-frame polling wall. \textbf{(b) Cross-Platform MCP Surface \& Verified Automated Tests:} 56 Linux tools (154 passing tests), 54 Windows tools (142 passing tests), 34 Android tools (17 passing tests), and 26 universal runner tests---339/339 passing with 0 failures.}
+  \label{fig:perf}
+\end{figure*}
+
+\section{Safety Invariants, Governance \& Dual Licensing}
+Every Aetherion driver separates observation from actuation and embeds explicit local-user boundaries:
+\begin{enumerate}
+  \item \textbf{Focus-Free Observation \& Scoped Attachment:} Window enumeration, \texttt{attach\_window}, \texttt{app\_screenshot}, OCR, and live feeds never raise or steal focus; desktop-global clicks are refused while attached to a single window.
+  \item \textbf{Human-Presence Yielding \& Visual Control Cue:} Opt-in per-call presence checking (\texttt{AETHERION\_CU\_PRESENCE=1} on Linux; \texttt{"presence": true} on Windows) tracks real user input via Mutter \texttt{IdleMonitor} and Win32 \texttt{GetLastInputInfo} (\texttt{IdleBook}, $5\,\text{s}$ threshold) and yields immediately (\texttt{user\_active}) while releasing all held keys. During active input, \texttt{AetherionOrb} renders a visible cursor/orb cue on both Linux and Windows.
+  \item \textbf{Quiet-Hours Guard:} Windows hosts can enforce local \texttt{headed\_block} intervals where read-only observation runs anytime while input/launches require an explicit, logged, time-bounded ($\le 24\,\text{h}$) client-side exception (\texttt{wincu\_exception.py}).
+  \item \textbf{Dual Licensing (\texttt{AGPL-3.0-only} + Commercial):} All source files, ring-buffer modules, and documentation ship under \texttt{AGPL-3.0-only} (closing network-service disclosure loopholes under AGPL Section 13) with an optional commercial license and contributor license agreement (\texttt{CLA.md}).
+\end{enumerate}
+
+\section{Universal Open-Weight \& Multimodal Runner}
+To remove single-vendor lock-in, \texttt{runner/} provides a zero-dependency Python standard-library MCP-to-OpenAI-chat-completions bridge compatible with local open-weight servers (\texttt{vLLM}, \texttt{llama.cpp} with \texttt{--jinja}, \texttt{Ollama}) and hosted OpenAI-compatible APIs:
+\begin{itemize}
+  \item \textbf{Adaptive Video \& Frame Routing:} With \texttt{--video}, desktop \texttt{live\_clip} H.264 payloads are attached as \texttt{video\_url} data URIs (keeping the newest clip in context) for video-native models; without \texttt{--video}, \texttt{ffmpeg} extracts \texttt{--clip-frames} (default 4) evenly spaced frames as \texttt{image\_url} data URIs so image-only open-weight multimodal models still perceive motion.
+  \item \textbf{Bounded Visual Context \& Tool Filtering:} Only the newest \texttt{--keep-images} (default 4) images remain in conversation history (older images are replaced with concise notes), while \texttt{--tools}/\texttt{--exclude-tools} narrow the desktop ($\sim 90\,\text{K}$ chars) or Android ($\sim 25\,\text{K}$ chars) tool schema to fit smaller local context windows and reject unoffered tool calls before they reach the driver.
+  \item \textbf{Credential Isolation \& Safe Teardown:} API keys are read strictly from environment variables (\texttt{AETHERION\_API\_KEY}), stripped from the child driver's environment, redacted from logs, and never forwarded across HTTP redirects (\texttt{\_NoRedirect}). On exit or \texttt{SIGINT}/\texttt{SIGTERM}/\texttt{SIGHUP}, active virtual pads (\texttt{pad}, \texttt{start\_pad\_job}, \texttt{pads}) are automatically released before closing the driver.
+\end{itemize}
+
+\section{Real-Hardware Verification \& Benchmarks}
+Table~\ref{tab:verify} summarizes primary-source unit and real-hardware proofs executed directly on physical Linux, Windows 11, and Android 13 devices alongside the universal runner suite.
+
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{Verified Multi-OS Test Suite \& Real-Hardware Proof Matrix} (339/339 tests passing with 0 failures; zero leaks across full-tree audit).}
+  \label{tab:verify}
+  \small
+  \begin{tabular}{@{}llrrl@{}}
+    \toprule
+    \textbf{Component} & \textbf{Hardware / Environment Verified} & \textbf{Tools} & \textbf{Tests} & \textbf{Verification Summary} \\
+    \midrule
+    \textbf{Linux} (\texttt{linux/}) & AMD Ryzen 5825U, Ubuntu / GNOME 50.1 Wayland & 56 & 154/154 & Real \texttt{ffmpeg}/\texttt{ffprobe} H.264 \texttt{live\_clip}, sparse 10\,GB ring rollover, Wayland \texttt{get\_screenshot} ($2560{\times}1440$ @ 1.25$\times$), \texttt{guard\_status} (Mutter), read-only checkout tests \\
+    \textbf{Windows} (\texttt{windows/}) & Windows 11 x64, RTX 5070 desktop & 54 & 142/142 & Native \texttt{.NET 4} \texttt{csc.exe} compile (0 warnings), 126/126 \texttt{selftest} (real \texttt{Windows.Media.Ocr}, real \texttt{ffmpeg.exe libx264} MP4 + \texttt{\_clip\_b64} staging, 10\,GB ring + \texttt{MinFree}, ViGEmBus XInput), live SSH MCP ($2560{\times}1440$ @ 150\%) \\
+    \textbf{Android} (\texttt{android/}) & Snapdragon 865 / Adreno 650, Android 13 ($1920{\times}1080$) & 34 & 17/17 & Live Settings launch, Tesseract OCR, swipe, 77-frame H.264 \texttt{screenrecord} ring + $2{\times}2$ \texttt{burst\_sheet}, 2-pad UHID (\texttt{event10/11}, $0.34\,\text{ms}$ sync), shared disk ring, \texttt{logcat} \\
+    \textbf{Runner} (\texttt{runner/}) & Python 3 stdlib + local mock HTTP + \texttt{ffmpeg} & --- & 26/26 & \texttt{--video} \texttt{video\_url} + \texttt{--clip-frames} extraction, sliding \texttt{--keep-images} window, \texttt{\_NoRedirect} \& key redaction, Android handshake, \texttt{SIGINT}/\texttt{SIGTERM} pad release \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\textbf{Stated Limitations:} On Linux, replacing a running GNOME Shell extension requires a session relogin; consequently, live Wayland actor-attach and PipeWire \texttt{open\_feed} verification used the existing installed GNOME session while all 154 unit/presence/H.264-clip tests and full-screen Wayland capture ran directly on the renamed Aetherion server. On Android, touch automation is single-touch, there is no video-clip export tool, and protected/off screens may return blank captures. In \texttt{runner/}, automated tests verify protocol, media routing, credential isolation, and shutdown against a local mock OpenAI endpoint and real \texttt{android/server.py} handshake rather than a live remote model weight inference call; tool text history grows without pruning and endpoints must support structured \texttt{tool\_calls} plus \texttt{user} image messages after \texttt{tool} messages.
+
+\section{Conclusion}
+Aetherion demonstrates that high-bandwidth, model-agnostic device control does not require proprietary cloud browsers or vendor-locked WebRTC pipelines. By combining uniform Linux, Windows, and Android MCP drivers with a three-layer bounded ring-buffer stack inherited from static recompilation runtimes and on-demand H.264 video perception, Aetherion enables any frontier or open-weight multimodal model to observe and operate real local hardware cleanly, safely, and indefinitely within fixed memory and storage budgets.
+
+\begin{thebibliography}{9}
+\bibitem{musuhi} Animorph Allocations Lab, ``Musuhi: Emergent Social, Epistemic, and Creative Behaviors in Multi-Agent Frontier Models Across Real-Time Action, Secret Deletion Stakes, Open Worlds, and Live Adversarial Sabotage,'' Technical Monograph, Nov--Dec 2026.
+\bibitem{lamport} L.~Lamport, ``Concurrent Reading and Writing,'' \emph{Communications of the ACM}, 20(11):806--811, 1977.
+\bibitem{torquati} M.~Torquati, ``Single-Producer/Single-Consumer Queues on Shared Cache Multi-Core Systems,'' arXiv:1012.1824 [cs.DS], University of Pisa TR-10-20, 2010.
+\bibitem{disruptor} M.~Thompson, D.~Farley, M.~Barker, P.~Gee, and A.~Stewart, ``Disruptor: High Performance Alternative to Bounded Queues for Exchanging Data Between Concurrent Threads,'' LMAX Technical Paper v1.0, 2011.
+\bibitem{pipewire} PipeWire Project, ``SPA Ringbuffer Utilities (\texttt{spa/utils/ringbuffer.h}),'' PipeWire 1.6.12 API Reference, 2026.
+\bibitem{himmelbauer} S.~Himmelbauer, ``Building a Ringbuffer: Going in Circles with V4L2 and PipeWire,'' Freedesktop / Indico Slides.
+\end{thebibliography}
+\end{document}
