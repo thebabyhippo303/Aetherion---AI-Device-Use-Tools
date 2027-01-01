@@ -1,0 +1,4784 @@
+[
+ {
+  "name": "list_windows",
+  "description": "List the Windows desktop's top-level windows with exact IDs (hex HWND), titles, process, bounds in desktop pixels, and the monitors. Does not change focus.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "attach_window",
+  "description": "Bind to a window without raising or restoring it. Optionally follow replacement windows and set the observation crop.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "window_id": {
+     "type": "string"
+    },
+    "observe_region": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+    },
+    "follow_app": {
+     "type": "boolean"
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "window_id"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "detach_window",
+  "description": "Release the window binding and return to general desktop mode.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "app_screenshot",
+  "description": "Capture the attached window (and its own menus / dialogs). Uses PrintWindow if another window covers it; never raises it. Returns capture metadata for app_click.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "return_image": {
+     "type": "boolean",
+     "default": true,
+     "description": "Include an inline image; explicitly request it on text tools."
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "app_click",
+  "description": "Click relative to an app screenshot. Reports dispatch separately from optional visual outcome; cannot attest page receipt.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "capture": {
+     "type": "object",
+     "properties": {
+      "window_id": {
+       "type": "string"
+      },
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Optional screenshot crop [left, top, right, bottom]. Searches only this area via local OCR."
+      },
+      "surfaces": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "region": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+         }
+        },
+        "required": [
+         "id",
+         "region"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "required": [
+      "window_id",
+      "region"
+     ],
+     "additionalProperties": false
+    },
+    "mouse_button": {
+     "enum": [
+      "left",
+      "middle",
+      "right"
+     ]
+    },
+    "click_count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "ignore_regions": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+     }
+    },
+    "observe": {
+     "type": "boolean",
+     "description": "Capture before and after input and compare the selected pixels."
+    },
+    "observe_region": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Override the attachment's default region. Null watches the full capture."
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "settle_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2000
+    },
+    "wait_for_change_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 5000,
+     "description": "Wait up to this many milliseconds for a visual change after settling."
+    },
+    "live_guard": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "feed",
+      "seq",
+      "generation"
+     ],
+     "properties": {
+      "feed": {
+       "type": "string",
+       "minLength": 1
+      },
+      "seq": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "generation": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "max_age_ms": {
+       "type": "integer",
+       "minimum": 20,
+       "maximum": 5000
+      },
+      "dialog_id": {
+       "type": "string",
+       "minLength": 1
+      },
+      "require_region_stable": {
+       "type": "boolean"
+      },
+      "max_region_delta": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      }
+     }
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "x",
+    "y",
+    "capture"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "click_query",
+  "description": "Click the centre only if exactly one OCR result matches. Use a region to scope OCR to the intended window.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string",
+     "minLength": 1
+    },
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Optional screenshot crop [left, top, right, bottom]. Searches only this area via local OCR."
+    },
+    "ocr_scale": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3,
+     "description": "OCR scale: 1 uses original pixels; 2 or 3 enlarges with nearest-neighbor and boosts contrast."
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "find",
+  "description": "Find visible text with Windows OCR, or use a screenshot region for scoped OCR. Results are in full desktop pixels.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string",
+     "minLength": 1
+    },
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Optional screenshot crop [left, top, right, bottom]. Searches only this area via local OCR."
+    },
+    "ocr_scale": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3,
+     "description": "OCR scale: 1 uses original pixels; 2 or 3 enlarges with nearest-neighbor and boosts contrast."
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "get_screenshot",
+  "description": "Capture the desktop or a crop. Add origin_x and origin_y to crop-relative points before clicking.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Optional screenshot crop [left, top, right, bottom]. Searches only this area via local OCR."
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": true,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "press_keys",
+  "description": "Send 1\u201332 key chords, optionally observing visual change. Supports ArrowUp-style aliases and optional scoped OCR.",
+  "inputSchema": {
+   "type": "object",
+   "required": [
+    "keys"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "keys": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 32,
+     "items": {
+      "type": "string"
+     }
+    },
+    "hold_ms": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 500,
+     "default": 45
+    },
+    "gap_ms": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 2000,
+     "default": 90,
+     "description": "Pause after each chord. Use 300-600 for turn-based or animated menus that drop fast input."
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+    },
+    "ocr_scale": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3,
+     "description": "OCR scale: 1 uses original pixels; 2 or 3 enlarges with nearest-neighbor and boosts contrast."
+    },
+    "expect_text": {
+     "type": "string",
+     "minLength": 1,
+     "description": "OCR once after input. Region is optional when attached; required in desktop mode."
+    },
+    "stop_on_text": {
+     "type": "string",
+     "minLength": 1,
+     "description": "OCR before and after each chord (max 8). Region is optional when attached; required in desktop mode."
+    },
+    "ignore_regions": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+     }
+    },
+    "observe": {
+     "type": "boolean",
+     "description": "Capture before and after input and compare the selected pixels."
+    },
+    "observe_region": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Override the attachment's default region. Null watches the full capture."
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "settle_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2000
+    },
+    "wait_for_change_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 5000,
+     "description": "Wait up to this many milliseconds for a visual change after settling."
+    },
+    "live_guard": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "feed",
+      "seq",
+      "generation"
+     ],
+     "properties": {
+      "feed": {
+       "type": "string",
+       "minLength": 1
+      },
+      "seq": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "generation": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "max_age_ms": {
+       "type": "integer",
+       "minimum": 20,
+       "maximum": 5000
+      },
+      "dialog_id": {
+       "type": "string",
+       "minLength": 1
+      },
+      "require_region_stable": {
+       "type": "boolean"
+      },
+      "max_region_delta": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      }
+     }
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "click",
+  "description": "Click the real desktop at desktop pixel coordinates (SendInput). Left button by default.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "mouse_button": {
+     "type": "string",
+     "enum": [
+      "left",
+      "middle",
+      "right"
+     ]
+    },
+    "click_count": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "ignore_regions": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+     }
+    },
+    "observe": {
+     "type": "boolean",
+     "description": "Capture before and after input and compare the selected pixels."
+    },
+    "observe_region": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Override the attachment's default region. Null watches the full capture."
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "settle_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2000
+    },
+    "wait_for_change_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 5000,
+     "description": "Wait up to this many milliseconds for a visual change after settling."
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "x",
+    "y"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "nudge_pointer",
+  "description": "Move the pointer by a relative amount and optionally click where it then is. For applications that captured the pointer (a game or canvas under pointer lock, shown by its own drawn cursor): they ignore app_click's absolute position. Observe the application's cursor after each nudge.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "dx": {
+     "type": "number",
+     "minimum": -4000,
+     "maximum": 4000
+    },
+    "dy": {
+     "type": "number",
+     "minimum": -4000,
+     "maximum": 4000
+    },
+    "steps": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 60,
+     "description": "Split the motion into this many small moves (default 1); some applications drop one large jump."
+    },
+    "button": {
+     "enum": [
+      "left",
+      "right",
+      "middle"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "dx",
+    "dy"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "move",
+  "description": "Move the pointer to screenshot pixel coordinates on the real desktop.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "x",
+    "y"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "press_key",
+  "description": "Press a key or chord on the real desktop as scan codes, for example Return, ctrl+l, alt+Tab, super+r.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    }
+   },
+   "required": [
+    "key"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "type_text",
+  "description": "Type text as Unicode key events without silently claiming receipt. Optionally read back the focused, non-password field through UI Automation.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": "string",
+     "maxLength": 16384
+    },
+    "gap_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 250
+    },
+    "hold_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 250
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "verify": {
+     "type": "boolean"
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "scroll",
+  "description": "Scroll the real desktop with the mouse wheel. Units are wheel notches; positive dy scrolls down, positive dx right.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "dx": {
+     "type": "number"
+    },
+    "dy": {
+     "type": "number"
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "input_sequence",
+  "description": "Run held chords and repeated taps across step boundaries.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "steps": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 32,
+     "items": {
+      "type": "object",
+      "required": [
+       "hold",
+       "duration_ms"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "hold": {
+        "type": "array",
+        "maxItems": 4,
+        "items": {
+         "type": "string"
+        }
+       },
+       "duration_ms": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5000
+       },
+       "after_ms": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2000
+       },
+       "tap": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "keys",
+         "every_ms",
+         "hold_ms"
+        ],
+        "properties": {
+         "keys": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+           "type": "string"
+          },
+          "minItems": 1
+         },
+         "every_ms": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "hold_ms": {
+          "type": "integer",
+          "minimum": 1
+         }
+        }
+       }
+      }
+     }
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "ignore_regions": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+     }
+    },
+    "observe": {
+     "type": "boolean",
+     "description": "Capture before and after input and compare the selected pixels."
+    },
+    "observe_region": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Override the attachment's default region. Null watches the full capture."
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "settle_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2000
+    },
+    "wait_for_change_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 5000,
+     "description": "Wait up to this many milliseconds for a visual change after settling."
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "steps"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "open_feed",
+  "description": "Start an opt-in live feed of the attached window (DXGI desktop duplication, about 15 frames a second while the picture changes). Does not focus it.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "idle_ms": {
+     "type": "integer",
+     "minimum": 3000,
+     "maximum": 300000
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "close_feed",
+  "description": "Stop the session's live capture and pending watches.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "feed"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "frame_archive_stats",
+  "description": "Report this driver's asynchronous frame promotion queue and drop counts.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "pads",
+  "description": "Virtual Xbox 360 gamepads via the ViGEmBus driver (1-4 pads): live presses, holds, and releases across pads in one call. A command without 'P<n>' applies to every started pad. Commands are validated before dispatch (buttons A B X Y L1 Z L R SELECT START UP DOWN LEFT RIGHT, aliases LB RB BACK; hold 0.01-5 s) and logged to skill_calls.log and padK.log. Refused during configured quiet hours.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "enum": [
+      "start",
+      "press",
+      "status",
+      "stop"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 4,
+     "description": "start: number of pads (consoles in the session)"
+    },
+    "dir": {
+     "type": "string",
+     "description": "start: folder for the stamped logs (default: a new temp folder)"
+    },
+    "commands": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 64,
+     "items": {
+      "type": "string"
+     },
+     "description": "press: e.g. 'P2 press START 0.2', 'P3 down RIGHT', 'P3 up RIGHT', 'P1 stick 200 128'"
+    }
+   },
+   "required": [
+    "action"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "timer",
+  "description": "Start, read, or stop a named benchmark timer without capturing or sending input. Monotonic elapsed time; optional Unix deadline_ms for input tools.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "enum": [
+      "start",
+      "status",
+      "stop"
+     ]
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64
+    },
+    "duration_ms": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 86400000
+    }
+   },
+   "required": [
+    "action"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "latest_frame",
+  "description": "Read the newest complete live frame, with age and geometry generation. Never replays queued frames. Region is in feed pixels, not click coordinates.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+    },
+    "max_age_ms": {
+     "type": "integer",
+     "minimum": 20,
+     "maximum": 5000
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": true,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "max_width": {
+     "type": "integer",
+     "minimum": 96,
+     "maximum": 960,
+     "description": "Width of the returned picture (default 960). Use 320-480 for routine checks: far cheaper to read."
+    },
+    "view": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "layout": {
+       "enum": [
+        "2x2",
+        "3x2"
+       ]
+      },
+      "window_ms": {
+       "type": "integer",
+       "minimum": 200,
+       "maximum": 3500
+      },
+      "interval_ms": {
+       "type": "integer",
+       "minimum": 100,
+       "maximum": 1500
+      },
+      "diff": {
+       "type": "boolean"
+      },
+      "mode": {
+       "enum": [
+        "latest",
+        "burst",
+        "auto"
+       ]
+      },
+      "enhance": {
+       "enum": [
+        "none",
+        "legible"
+       ]
+      }
+     }
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "feed"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "burst_sheet",
+  "description": "Read recent live frames as one labeled image, collapsing similar consecutive samples.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+    },
+    "layout": {
+     "enum": [
+      "2x2",
+      "3x2"
+     ]
+    },
+    "window_ms": {
+     "type": "integer",
+     "minimum": 200,
+     "maximum": 3500
+    },
+    "interval_ms": {
+     "type": "integer",
+     "minimum": 100,
+     "maximum": 1500
+    },
+    "diff": {
+     "type": "boolean"
+    },
+    "mode": {
+     "enum": [
+      "latest",
+      "burst",
+      "auto"
+     ]
+    },
+    "enhance": {
+     "enum": [
+      "none",
+      "legible"
+     ]
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": true,
+     "description": "Include an inline image; explicitly request it on text tools."
+    }
+   },
+   "required": [
+    "feed"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "live_clip",
+  "description": "Encode recent live window history (up to 5 s) into a compact H.264 .mp4 in the shared screen cache. Opt-in for video-capable vision models: read the returned clip_path as video to observe motion, transitions, timing, and continuous UI feedback.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+    },
+    "window_ms": {
+     "type": "integer",
+     "minimum": 400,
+     "maximum": 5000,
+     "description": "Lookback duration in milliseconds (default 3500, up to 5000)."
+    },
+    "max_width": {
+     "type": "integer",
+     "minimum": 128,
+     "maximum": 960,
+     "description": "Video width in pixels (default 480; rounded to an even size for H.264)."
+    },
+    "fps": {
+     "type": "integer",
+     "minimum": 4,
+     "maximum": 20,
+     "description": "Playback frame rate matching real wall-clock pacing (default 10)."
+    },
+    "enhance": {
+     "enum": [
+      "none",
+      "legible"
+     ]
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "feed"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "watch",
+  "description": "Register local, named event rules against a window feed. No input is sent.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "rules": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "kind"
+      ],
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "kind": {
+        "enum": [
+         "dialog",
+         "text",
+         "still",
+         "visual_change",
+         "timeout"
+        ]
+       },
+       "region": {
+        "type": "array",
+        "items": {
+         "type": "number",
+         "minimum": 0
+        },
+        "minItems": 4,
+        "maxItems": 4,
+        "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+       },
+       "contains": {
+        "type": "string",
+        "maxLength": 128
+       },
+       "when_dialog": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+       },
+       "transition": {
+        "enum": [
+         "appears",
+         "disappears",
+         "either"
+        ]
+       },
+       "match_mode": {
+        "enum": [
+         "substring",
+         "whole_word",
+         "fuzzy"
+        ],
+        "description": "fuzzy: tolerate OCR misreads (stylised or pixel fonts); look-alike letters are folded and the best window must reach min_ratio."
+       },
+       "min_ratio": {
+        "type": "number",
+        "minimum": 0.5,
+        "maximum": 1,
+        "description": "fuzzy only: required similarity, default 0.72."
+       },
+       "after_ms": {
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 25000
+       },
+       "threshold": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1,
+        "description": "Mean pixel difference of the region, 0-1 (default 0.045). A full scene cut is usually 0.05-0.2; values above 0.25 rarely fire."
+       },
+       "compare": {
+        "enum": [
+         "previous",
+         "baseline"
+        ],
+        "description": "visual_change only. previous (default): against the frame before, catches cuts and motion. baseline: against the picture when the rule was armed, catches fades and slow loads; use it on a region that is otherwise static."
+       },
+       "region_space": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "region",
+         "image_size"
+        ],
+        "description": "Set when region was read off a returned live image instead of feed pixels: pass that result's region and image_size unchanged and the driver converts.",
+        "properties": {
+         "region": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+         },
+         "image_size": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+           "type": "integer",
+           "minimum": 1
+          }
+         }
+        }
+       },
+       "still_ms": {
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 5000
+       }
+      }
+     },
+     "minItems": 1,
+     "maxItems": 8
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "feed",
+    "rules"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "await_event",
+  "description": "Wait without polling for a named event. Returns what changed, optional latched evidence, and current frame metadata.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "watch": {
+     "type": "string",
+     "minLength": 1
+    },
+    "timeout_ms": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 25000
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "view": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "layout": {
+       "enum": [
+        "2x2",
+        "3x2"
+       ]
+      },
+      "window_ms": {
+       "type": "integer",
+       "minimum": 200,
+       "maximum": 3500
+      },
+      "interval_ms": {
+       "type": "integer",
+       "minimum": 100,
+       "maximum": 1500
+      },
+      "diff": {
+       "type": "boolean"
+      },
+      "mode": {
+       "enum": [
+        "latest",
+        "burst",
+        "auto"
+       ]
+      },
+      "enhance": {
+       "enum": [
+        "none",
+        "legible"
+       ]
+      }
+     }
+    },
+    "clip": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Opt-in for video-capable vision models: also encode recent live history into a compact H.264 .mp4 in the shared cache and return its clip_path.",
+     "properties": {
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "window_ms": {
+       "type": "integer",
+       "minimum": 400,
+       "maximum": 5000,
+       "description": "Lookback duration in milliseconds (default 3500, up to 5000)."
+      },
+      "max_width": {
+       "type": "integer",
+       "minimum": 128,
+       "maximum": 960,
+       "description": "Video width in pixels (default 480; rounded to an even size for H.264)."
+      },
+      "fps": {
+       "type": "integer",
+       "minimum": 4,
+       "maximum": 20,
+       "description": "Playback frame rate matching real wall-clock pacing (default 10)."
+      },
+      "enhance": {
+       "enum": [
+        "none",
+        "legible"
+       ]
+      }
+     }
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "feed",
+    "watch"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "unwatch",
+  "description": "Remove a watch and cancel its pending wait.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "watch": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "feed",
+    "watch"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "read_popup",
+  "description": "Capture the attached window and its own popups (menus, owned dialogs). Return OCR labels and bounds in the capture's click coordinate space.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "file_chooser",
+  "description": "Complete a focused Windows common file dialog. Open selects an existing file; save requires a new local path.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "enum": [
+      "open",
+      "save"
+     ]
+    },
+    "path": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Absolute local file path; existing destinations are never overwritten."
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    }
+   },
+   "required": [
+    "mode",
+    "path"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "save_image",
+  "description": "Choose Save image as from an attached app's native context menu and complete the Windows save dialog.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "capture": {
+     "type": "object",
+     "properties": {
+      "window_id": {
+       "type": "string"
+      },
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Optional screenshot crop [left, top, right, bottom]. Searches only this area via local OCR."
+      },
+      "surfaces": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "region": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+         }
+        },
+        "required": [
+         "id",
+         "region"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "required": [
+      "window_id",
+      "region"
+     ],
+     "additionalProperties": false
+    },
+    "path": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Absolute local file path; existing destinations are never overwritten."
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "x",
+    "y",
+    "capture",
+    "path"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "image_at_point",
+  "description": "Copy the image link from the attached app's accessible context menu. Returns the new clipboard URL.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "capture": {
+     "type": "object",
+     "properties": {
+      "window_id": {
+       "type": "string"
+      },
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Optional screenshot crop [left, top, right, bottom]. Searches only this area via local OCR."
+      },
+      "surfaces": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "region": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+         }
+        },
+        "required": [
+         "id",
+         "region"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "required": [
+      "window_id",
+      "region"
+     ],
+     "additionalProperties": false
+    },
+    "metadata": {
+     "type": "boolean"
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "x",
+    "y",
+    "capture"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "turn_state",
+  "description": "Read focus, visibility, deadline and optionally verify an application readiness cue by OCR, without sending input or refocusing.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "ready_text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "release_pointer_capture",
+  "description": "Hand focus to an explicit different window without sending Escape (also releases a cursor clip). Verifies the focus handoff, then detaches.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "focus_window_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    }
+   },
+   "required": [
+    "focus_window_id"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "hold_key",
+  "description": "Hold one key or chord for 1\u20135000 ms, releasing on exit or focus loss.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string",
+     "minLength": 1
+    },
+    "duration_ms": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 5000
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "ignore_regions": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+     }
+    },
+    "observe": {
+     "type": "boolean",
+     "description": "Capture before and after input and compare the selected pixels."
+    },
+    "observe_region": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Override the attachment's default region. Null watches the full capture."
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "settle_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2000
+    },
+    "wait_for_change_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 5000,
+     "description": "Wait up to this many milliseconds for a visual change after settling."
+    },
+    "live_guard": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "feed",
+      "seq",
+      "generation"
+     ],
+     "properties": {
+      "feed": {
+       "type": "string",
+       "minLength": 1
+      },
+      "seq": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "generation": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "max_age_ms": {
+       "type": "integer",
+       "minimum": 20,
+       "maximum": 5000
+      },
+      "dialog_id": {
+       "type": "string",
+       "minLength": 1
+      },
+      "require_region_stable": {
+       "type": "boolean"
+      },
+      "max_region_delta": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      }
+     }
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "key",
+    "duration_ms"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "repeat_key",
+  "description": "Repeat one chord up to 32 times, or up to 8 with an OCR stop condition.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string",
+     "minLength": 1
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 32
+    },
+    "hold_ms": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 500,
+     "default": 45
+    },
+    "gap_ms": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 2000,
+     "default": 90,
+     "description": "Pause after each chord. Use 300-600 for turn-based or animated menus that drop fast input."
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+    },
+    "stop_on_text": {
+     "type": "string",
+     "minLength": 1,
+     "description": "OCR before and after each chord (max 8). Region is optional when attached; required in desktop mode."
+    },
+    "ocr_scale": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3,
+     "description": "OCR scale: 1 uses original pixels; 2 or 3 enlarges with nearest-neighbor and boosts contrast."
+    },
+    "ignore_regions": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+     }
+    },
+    "observe": {
+     "type": "boolean",
+     "description": "Capture before and after input and compare the selected pixels."
+    },
+    "observe_region": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Override the attachment's default region. Null watches the full capture."
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "settle_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2000
+    },
+    "wait_for_change_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 5000,
+     "description": "Wait up to this many milliseconds for a visual change after settling."
+    },
+    "live_guard": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "feed",
+      "seq",
+      "generation"
+     ],
+     "properties": {
+      "feed": {
+       "type": "string",
+       "minLength": 1
+      },
+      "seq": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "generation": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "max_age_ms": {
+       "type": "integer",
+       "minimum": 20,
+       "maximum": 5000
+      },
+      "dialog_id": {
+       "type": "string",
+       "minLength": 1
+      },
+      "require_region_stable": {
+       "type": "boolean"
+      },
+      "max_region_delta": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      }
+     }
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "key",
+    "count"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "broadcast_keys",
+  "description": "Send the same key sequence to several windows sequentially (each is focused, keys are held, then the next window). Re-attaches the previously attached window on exit.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "window_ids": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "minItems": 1,
+     "maxItems": 8
+    },
+    "keys": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "minItems": 1,
+     "maxItems": 16
+    },
+    "hold_ms": {
+     "type": "integer",
+     "minimum": 20,
+     "maximum": 1000
+    },
+    "gap_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2000
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    }
+   },
+   "required": [
+    "window_ids",
+    "keys"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "read_visible_text",
+  "description": "Capture and OCR visible text without a search query or input. Attach for window scope, or provide a region in desktop mode.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+    },
+    "ocr_scale": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3,
+     "description": "OCR scale: 1 uses original pixels; 2 or 3 enlarges with nearest-neighbor and boosts contrast."
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "act_and_observe",
+  "description": "Run an input action once and independently report dispatch and observed visual change.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "enum": [
+      "app_click",
+      "click",
+      "press_keys",
+      "hold_key",
+      "repeat_key"
+     ]
+    },
+    "arguments": {
+     "type": "object"
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "ignore_regions": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+     }
+    },
+    "observe": {
+     "type": "boolean",
+     "description": "Capture before and after input and compare the selected pixels."
+    },
+    "observe_region": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Override the attachment's default region. Null watches the full capture."
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "settle_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2000
+    },
+    "wait_for_change_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 5000,
+     "description": "Wait up to this many milliseconds for a visual change after settling."
+    },
+    "live_guard": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "feed",
+      "seq",
+      "generation"
+     ],
+     "properties": {
+      "feed": {
+       "type": "string",
+       "minLength": 1
+      },
+      "seq": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "generation": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "max_age_ms": {
+       "type": "integer",
+       "minimum": 20,
+       "maximum": 5000
+      },
+      "dialog_id": {
+       "type": "string",
+       "minLength": 1
+      },
+      "require_region_stable": {
+       "type": "boolean"
+      },
+      "max_region_delta": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      }
+     }
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "action",
+    "arguments"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "start_reflex",
+  "description": "Run attached-window actions in a loop until a watched condition fires (up to ten minutes). Returns a watch for completion. Steer it with update_live_job, read it with live_job_status, cancel with cancel_live_job.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "actions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "key": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "hold_ms": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2000
+       },
+       "focus_id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "click": {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         },
+         "capture": {
+          "type": "object",
+          "properties": {
+           "window_id": {
+            "type": "string"
+           },
+           "region": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Optional screenshot crop [left, top, right, bottom]. Searches only this area via local OCR."
+           },
+           "surfaces": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "region": {
+               "type": "array",
+               "items": {
+                "type": "integer",
+                "minimum": 0
+               },
+               "minItems": 4,
+               "maxItems": 4,
+               "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+              }
+             },
+             "required": [
+              "id",
+              "region"
+             ],
+             "additionalProperties": false
+            }
+           }
+          },
+          "required": [
+           "window_id",
+           "region"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "x",
+         "y",
+         "capture"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "minItems": 1,
+     "maxItems": 4
+    },
+    "stop": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "kind"
+     ],
+     "properties": {
+      "name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      "kind": {
+       "enum": [
+        "dialog",
+        "text",
+        "still",
+        "visual_change",
+        "timeout"
+       ]
+      },
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "contains": {
+       "type": "string",
+       "maxLength": 128
+      },
+      "when_dialog": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 128
+      },
+      "transition": {
+       "enum": [
+        "appears",
+        "disappears",
+        "either"
+       ]
+      },
+      "match_mode": {
+       "enum": [
+        "substring",
+        "whole_word",
+        "fuzzy"
+       ],
+       "description": "fuzzy: tolerate OCR misreads (stylised or pixel fonts); look-alike letters are folded and the best window must reach min_ratio."
+      },
+      "min_ratio": {
+       "type": "number",
+       "minimum": 0.5,
+       "maximum": 1,
+       "description": "fuzzy only: required similarity, default 0.72."
+      },
+      "after_ms": {
+       "type": "integer",
+       "minimum": 50,
+       "maximum": 25000
+      },
+      "threshold": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1,
+       "description": "Mean pixel difference of the region, 0-1 (default 0.045). A full scene cut is usually 0.05-0.2; values above 0.25 rarely fire."
+      },
+      "compare": {
+       "enum": [
+        "previous",
+        "baseline"
+       ],
+       "description": "visual_change only. previous (default): against the frame before, catches cuts and motion. baseline: against the picture when the rule was armed, catches fades and slow loads; use it on a region that is otherwise static."
+      },
+      "region_space": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "region",
+        "image_size"
+       ],
+       "description": "Set when region was read off a returned live image instead of feed pixels: pass that result's region and image_size unchanged and the driver converts.",
+       "properties": {
+        "region": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "minItems": 4,
+         "maxItems": 4,
+         "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+        },
+        "image_size": {
+         "type": "array",
+         "minItems": 2,
+         "maxItems": 2,
+         "items": {
+          "type": "integer",
+          "minimum": 1
+         }
+        }
+       }
+      },
+      "still_ms": {
+       "type": "integer",
+       "minimum": 50,
+       "maximum": 5000
+      }
+     }
+    },
+    "max_duration_ms": {
+     "type": "integer",
+     "minimum": 100,
+     "maximum": 600000,
+     "description": "Up to ten minutes. A long job is steered with update_live_job and read with live_job_status / latest_frame while it runs."
+    },
+    "stop_any": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "kind"
+      ],
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "kind": {
+        "enum": [
+         "dialog",
+         "text",
+         "still",
+         "visual_change",
+         "timeout"
+        ]
+       },
+       "region": {
+        "type": "array",
+        "items": {
+         "type": "number",
+         "minimum": 0
+        },
+        "minItems": 4,
+        "maxItems": 4,
+        "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+       },
+       "contains": {
+        "type": "string",
+        "maxLength": 128
+       },
+       "when_dialog": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+       },
+       "transition": {
+        "enum": [
+         "appears",
+         "disappears",
+         "either"
+        ]
+       },
+       "match_mode": {
+        "enum": [
+         "substring",
+         "whole_word",
+         "fuzzy"
+        ],
+        "description": "fuzzy: tolerate OCR misreads (stylised or pixel fonts); look-alike letters are folded and the best window must reach min_ratio."
+       },
+       "min_ratio": {
+        "type": "number",
+        "minimum": 0.5,
+        "maximum": 1,
+        "description": "fuzzy only: required similarity, default 0.72."
+       },
+       "after_ms": {
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 25000
+       },
+       "threshold": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1,
+        "description": "Mean pixel difference of the region, 0-1 (default 0.045). A full scene cut is usually 0.05-0.2; values above 0.25 rarely fire."
+       },
+       "compare": {
+        "enum": [
+         "previous",
+         "baseline"
+        ],
+        "description": "visual_change only. previous (default): against the frame before, catches cuts and motion. baseline: against the picture when the rule was armed, catches fades and slow loads; use it on a region that is otherwise static."
+       },
+       "region_space": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "region",
+         "image_size"
+        ],
+        "description": "Set when region was read off a returned live image instead of feed pixels: pass that result's region and image_size unchanged and the driver converts.",
+        "properties": {
+         "region": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+         },
+         "image_size": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+           "type": "integer",
+           "minimum": 1
+          }
+         }
+        }
+       },
+       "still_ms": {
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 5000
+       }
+      }
+     },
+     "minItems": 1,
+     "maxItems": 3
+    },
+    "max_repeats": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100000
+    },
+    "interval_ms": {
+     "type": "integer",
+     "minimum": 30,
+     "maximum": 2000
+    },
+    "held": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20
+     },
+     "description": "Keys kept down for the whole job (for example a movement direction) while the actions tap other keys. Released when the job ends, is cancelled or loses focus."
+    },
+    "pause_while": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "kind"
+     ],
+     "properties": {
+      "name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      "kind": {
+       "enum": [
+        "dialog",
+        "text",
+        "still",
+        "visual_change",
+        "timeout"
+       ]
+      },
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "contains": {
+       "type": "string",
+       "maxLength": 128
+      },
+      "when_dialog": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 128
+      },
+      "transition": {
+       "enum": [
+        "appears",
+        "disappears",
+        "either"
+       ]
+      },
+      "match_mode": {
+       "enum": [
+        "substring",
+        "whole_word",
+        "fuzzy"
+       ],
+       "description": "fuzzy: tolerate OCR misreads (stylised or pixel fonts); look-alike letters are folded and the best window must reach min_ratio."
+      },
+      "min_ratio": {
+       "type": "number",
+       "minimum": 0.5,
+       "maximum": 1,
+       "description": "fuzzy only: required similarity, default 0.72."
+      },
+      "after_ms": {
+       "type": "integer",
+       "minimum": 50,
+       "maximum": 25000
+      },
+      "threshold": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1,
+       "description": "Mean pixel difference of the region, 0-1 (default 0.045). A full scene cut is usually 0.05-0.2; values above 0.25 rarely fire."
+      },
+      "compare": {
+       "enum": [
+        "previous",
+        "baseline"
+       ],
+       "description": "visual_change only. previous (default): against the frame before, catches cuts and motion. baseline: against the picture when the rule was armed, catches fades and slow loads; use it on a region that is otherwise static."
+      },
+      "region_space": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "region",
+        "image_size"
+       ],
+       "description": "Set when region was read off a returned live image instead of feed pixels: pass that result's region and image_size unchanged and the driver converts.",
+       "properties": {
+        "region": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "minItems": 4,
+         "maxItems": 4,
+         "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+        },
+        "image_size": {
+         "type": "array",
+         "minItems": 2,
+         "maxItems": 2,
+         "items": {
+          "type": "integer",
+          "minimum": 1
+         }
+        }
+       }
+      },
+      "still_ms": {
+       "type": "integer",
+       "minimum": 50,
+       "maximum": 5000
+      }
+     },
+     "description": "A visual_change rule with compare:'baseline', armed when the job starts. While its region differs from that baseline the job sends nothing and releases held keys; it resumes when the region looks like the baseline again. Use it for a HUD or prompt that disappears during cutscenes, so input stops there and continues afterwards."
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "feed",
+    "actions",
+    "stop",
+    "max_duration_ms",
+    "max_repeats"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "track_probe",
+  "description": "Measure a track rule on the newest frame without sending input: position, error, coverage, and a picture of the band with the matching pixels tinted. Tune a rule here before start_tracker.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "track": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Keep a visual feature at a target position. In 'region' (a band of the window) the pixels that look like the 'sample' box (same colour within 'tolerance') are found; their horizontal centre is compared with 'target' (0 left .. 1 right, default 0.5). Left of target taps left_key, right of target taps right_key, longer the larger the error.",
+     "properties": {
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "sample": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "region_space": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "region",
+        "image_size"
+       ],
+       "description": "Set when region and sample were measured on a returned picture: that result's region and image_size.",
+       "properties": {
+        "region": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "minItems": 4,
+         "maxItems": 4,
+         "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+        },
+        "image_size": {
+         "type": "array",
+         "minItems": 2,
+         "maxItems": 2,
+         "items": {
+          "type": "integer",
+          "minimum": 1
+         }
+        }
+       }
+      },
+      "left_key": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 20
+      },
+      "right_key": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 20
+      },
+      "tolerance": {
+       "type": "number",
+       "minimum": 0.01,
+       "maximum": 0.6,
+       "description": "Colour distance that still counts as a match, 0-1 (default 0.12)."
+      },
+      "target": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "deadband": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 0.5,
+       "description": "Error ignored around the target (default 0.05)."
+      },
+      "gain": {
+       "type": "number",
+       "minimum": 0.1,
+       "maximum": 20,
+       "description": "Share of each period the key is held per unit of error (default 3)."
+      },
+      "period_ms": {
+       "type": "integer",
+       "minimum": 20,
+       "maximum": 500,
+       "description": "Length of one control cycle (default 60)."
+      },
+      "ease_keys": {
+       "type": "array",
+       "maxItems": 4,
+       "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+       },
+       "description": "Held keys to let go of while the error is above ease_above (for example the accelerator in a sharp bend), and whenever nothing matches."
+      },
+      "ease_above": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "min_coverage": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 0.9
+      },
+      "max_coverage": {
+       "type": "number",
+       "minimum": 0.1,
+       "maximum": 1,
+       "description": "A reading that fills more of the band than this is blind (everything looks alike), not centred: no steering, ease off. Default 0.92."
+      },
+      "measure": {
+       "enum": [
+        "colour",
+        "edges"
+       ],
+       "description": "colour (default): centre of the pixels that match the sample. edges: walk outward from the sample's column until the brightness steps, and take the middle of that span; use it with a thin band where the lane and its surroundings share a colour but are divided by a line or kerb."
+      },
+      "edge_threshold": {
+       "type": "number",
+       "minimum": 0.01,
+       "maximum": 0.9,
+       "description": "edges: brightness step that counts as an edge, 0-1 (default 0.06)."
+      },
+      "stuck": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "keys"
+       ],
+       "description": "Recovery when the band stops changing for still_ms (default 1500): everything is released and these keys are held for hold_ms (default 1200), then the loop resumes.",
+       "properties": {
+        "keys": {
+         "type": "array",
+         "minItems": 1,
+         "maxItems": 4,
+         "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+         }
+        },
+        "still_ms": {
+         "type": "integer",
+         "minimum": 300,
+         "maximum": 10000
+        },
+        "hold_ms": {
+         "type": "integer",
+         "minimum": 100,
+         "maximum": 5000
+        }
+       }
+      }
+     }
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "feed",
+    "track"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "start_tracker",
+  "description": "Run a local closed loop that reacts to every fresh frame (tens of milliseconds): taps two keys to keep a visual feature at a target, while 'held' keys stay down. For steering, following and balancing tasks the model is too slow to do by looking. Steer it with update_live_job, read it with live_job_status, cancel with cancel_live_job.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "track": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Keep a visual feature at a target position. In 'region' (a band of the window) the pixels that look like the 'sample' box (same colour within 'tolerance') are found; their horizontal centre is compared with 'target' (0 left .. 1 right, default 0.5). Left of target taps left_key, right of target taps right_key, longer the larger the error.",
+     "properties": {
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "sample": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "region_space": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "region",
+        "image_size"
+       ],
+       "description": "Set when region and sample were measured on a returned picture: that result's region and image_size.",
+       "properties": {
+        "region": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "minItems": 4,
+         "maxItems": 4,
+         "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+        },
+        "image_size": {
+         "type": "array",
+         "minItems": 2,
+         "maxItems": 2,
+         "items": {
+          "type": "integer",
+          "minimum": 1
+         }
+        }
+       }
+      },
+      "left_key": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 20
+      },
+      "right_key": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 20
+      },
+      "tolerance": {
+       "type": "number",
+       "minimum": 0.01,
+       "maximum": 0.6,
+       "description": "Colour distance that still counts as a match, 0-1 (default 0.12)."
+      },
+      "target": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "deadband": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 0.5,
+       "description": "Error ignored around the target (default 0.05)."
+      },
+      "gain": {
+       "type": "number",
+       "minimum": 0.1,
+       "maximum": 20,
+       "description": "Share of each period the key is held per unit of error (default 3)."
+      },
+      "period_ms": {
+       "type": "integer",
+       "minimum": 20,
+       "maximum": 500,
+       "description": "Length of one control cycle (default 60)."
+      },
+      "ease_keys": {
+       "type": "array",
+       "maxItems": 4,
+       "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+       },
+       "description": "Held keys to let go of while the error is above ease_above (for example the accelerator in a sharp bend), and whenever nothing matches."
+      },
+      "ease_above": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "min_coverage": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 0.9
+      },
+      "max_coverage": {
+       "type": "number",
+       "minimum": 0.1,
+       "maximum": 1,
+       "description": "A reading that fills more of the band than this is blind (everything looks alike), not centred: no steering, ease off. Default 0.92."
+      },
+      "measure": {
+       "enum": [
+        "colour",
+        "edges"
+       ],
+       "description": "colour (default): centre of the pixels that match the sample. edges: walk outward from the sample's column until the brightness steps, and take the middle of that span; use it with a thin band where the lane and its surroundings share a colour but are divided by a line or kerb."
+      },
+      "edge_threshold": {
+       "type": "number",
+       "minimum": 0.01,
+       "maximum": 0.9,
+       "description": "edges: brightness step that counts as an edge, 0-1 (default 0.06)."
+      },
+      "stuck": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "keys"
+       ],
+       "description": "Recovery when the band stops changing for still_ms (default 1500): everything is released and these keys are held for hold_ms (default 1200), then the loop resumes.",
+       "properties": {
+        "keys": {
+         "type": "array",
+         "minItems": 1,
+         "maxItems": 4,
+         "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+         }
+        },
+        "still_ms": {
+         "type": "integer",
+         "minimum": 300,
+         "maximum": 10000
+        },
+        "hold_ms": {
+         "type": "integer",
+         "minimum": 100,
+         "maximum": 5000
+        }
+       }
+      }
+     }
+    },
+    "held": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20
+     },
+     "description": "Keys kept down for the whole job (for example a movement direction) while the actions tap other keys. Released when the job ends, is cancelled or loses focus."
+    },
+    "stop": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "kind"
+     ],
+     "properties": {
+      "name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      "kind": {
+       "enum": [
+        "dialog",
+        "text",
+        "still",
+        "visual_change",
+        "timeout"
+       ]
+      },
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "contains": {
+       "type": "string",
+       "maxLength": 128
+      },
+      "when_dialog": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 128
+      },
+      "transition": {
+       "enum": [
+        "appears",
+        "disappears",
+        "either"
+       ]
+      },
+      "match_mode": {
+       "enum": [
+        "substring",
+        "whole_word",
+        "fuzzy"
+       ],
+       "description": "fuzzy: tolerate OCR misreads (stylised or pixel fonts); look-alike letters are folded and the best window must reach min_ratio."
+      },
+      "min_ratio": {
+       "type": "number",
+       "minimum": 0.5,
+       "maximum": 1,
+       "description": "fuzzy only: required similarity, default 0.72."
+      },
+      "after_ms": {
+       "type": "integer",
+       "minimum": 50,
+       "maximum": 25000
+      },
+      "threshold": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 1,
+       "description": "Mean pixel difference of the region, 0-1 (default 0.045). A full scene cut is usually 0.05-0.2; values above 0.25 rarely fire."
+      },
+      "compare": {
+       "enum": [
+        "previous",
+        "baseline"
+       ],
+       "description": "visual_change only. previous (default): against the frame before, catches cuts and motion. baseline: against the picture when the rule was armed, catches fades and slow loads; use it on a region that is otherwise static."
+      },
+      "region_space": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "region",
+        "image_size"
+       ],
+       "description": "Set when region was read off a returned live image instead of feed pixels: pass that result's region and image_size unchanged and the driver converts.",
+       "properties": {
+        "region": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "minItems": 4,
+         "maxItems": 4,
+         "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+        },
+        "image_size": {
+         "type": "array",
+         "minItems": 2,
+         "maxItems": 2,
+         "items": {
+          "type": "integer",
+          "minimum": 1
+         }
+        }
+       }
+      },
+      "still_ms": {
+       "type": "integer",
+       "minimum": 50,
+       "maximum": 5000
+      }
+     }
+    },
+    "stop_any": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "kind"
+      ],
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "kind": {
+        "enum": [
+         "dialog",
+         "text",
+         "still",
+         "visual_change",
+         "timeout"
+        ]
+       },
+       "region": {
+        "type": "array",
+        "items": {
+         "type": "number",
+         "minimum": 0
+        },
+        "minItems": 4,
+        "maxItems": 4,
+        "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+       },
+       "contains": {
+        "type": "string",
+        "maxLength": 128
+       },
+       "when_dialog": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+       },
+       "transition": {
+        "enum": [
+         "appears",
+         "disappears",
+         "either"
+        ]
+       },
+       "match_mode": {
+        "enum": [
+         "substring",
+         "whole_word",
+         "fuzzy"
+        ],
+        "description": "fuzzy: tolerate OCR misreads (stylised or pixel fonts); look-alike letters are folded and the best window must reach min_ratio."
+       },
+       "min_ratio": {
+        "type": "number",
+        "minimum": 0.5,
+        "maximum": 1,
+        "description": "fuzzy only: required similarity, default 0.72."
+       },
+       "after_ms": {
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 25000
+       },
+       "threshold": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1,
+        "description": "Mean pixel difference of the region, 0-1 (default 0.045). A full scene cut is usually 0.05-0.2; values above 0.25 rarely fire."
+       },
+       "compare": {
+        "enum": [
+         "previous",
+         "baseline"
+        ],
+        "description": "visual_change only. previous (default): against the frame before, catches cuts and motion. baseline: against the picture when the rule was armed, catches fades and slow loads; use it on a region that is otherwise static."
+       },
+       "region_space": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "region",
+         "image_size"
+        ],
+        "description": "Set when region was read off a returned live image instead of feed pixels: pass that result's region and image_size unchanged and the driver converts.",
+        "properties": {
+         "region": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+         },
+         "image_size": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+           "type": "integer",
+           "minimum": 1
+          }
+         }
+        }
+       },
+       "still_ms": {
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 5000
+       }
+      }
+     },
+     "minItems": 1,
+     "maxItems": 3
+    },
+    "max_duration_ms": {
+     "type": "integer",
+     "minimum": 100,
+     "maximum": 600000,
+     "description": "Up to ten minutes. A long job is steered with update_live_job and read with live_job_status / latest_frame while it runs."
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "feed",
+    "track",
+    "max_duration_ms"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "wait_for",
+  "description": "Arm rules, optionally press keys, and wait for the first rule to fire, in one call. The rules are armed before the keys are sent, so a quick transition is not missed; the watch is removed afterwards. Returns the event and the newest frame.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "rules": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "kind"
+      ],
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "kind": {
+        "enum": [
+         "dialog",
+         "text",
+         "still",
+         "visual_change",
+         "timeout"
+        ]
+       },
+       "region": {
+        "type": "array",
+        "items": {
+         "type": "number",
+         "minimum": 0
+        },
+        "minItems": 4,
+        "maxItems": 4,
+        "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+       },
+       "contains": {
+        "type": "string",
+        "maxLength": 128
+       },
+       "when_dialog": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+       },
+       "transition": {
+        "enum": [
+         "appears",
+         "disappears",
+         "either"
+        ]
+       },
+       "match_mode": {
+        "enum": [
+         "substring",
+         "whole_word",
+         "fuzzy"
+        ],
+        "description": "fuzzy: tolerate OCR misreads (stylised or pixel fonts); look-alike letters are folded and the best window must reach min_ratio."
+       },
+       "min_ratio": {
+        "type": "number",
+        "minimum": 0.5,
+        "maximum": 1,
+        "description": "fuzzy only: required similarity, default 0.72."
+       },
+       "after_ms": {
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 25000
+       },
+       "threshold": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1,
+        "description": "Mean pixel difference of the region, 0-1 (default 0.045). A full scene cut is usually 0.05-0.2; values above 0.25 rarely fire."
+       },
+       "compare": {
+        "enum": [
+         "previous",
+         "baseline"
+        ],
+        "description": "visual_change only. previous (default): against the frame before, catches cuts and motion. baseline: against the picture when the rule was armed, catches fades and slow loads; use it on a region that is otherwise static."
+       },
+       "region_space": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "region",
+         "image_size"
+        ],
+        "description": "Set when region was read off a returned live image instead of feed pixels: pass that result's region and image_size unchanged and the driver converts.",
+        "properties": {
+         "region": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+         },
+         "image_size": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+           "type": "integer",
+           "minimum": 1
+          }
+         }
+        }
+       },
+       "still_ms": {
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 5000
+       }
+      }
+     },
+     "minItems": 1,
+     "maxItems": 8
+    },
+    "keys": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 16,
+     "items": {
+      "type": "string"
+     }
+    },
+    "hold_ms": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 500
+    },
+    "gap_ms": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 2000
+    },
+    "timeout_ms": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 25000
+    },
+    "look": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Also return the newest frame with this reply (one call instead of two). max_width 96-960 (default 480): a small picture is much cheaper to read.",
+     "properties": {
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "max_width": {
+       "type": "integer",
+       "minimum": 96,
+       "maximum": 960
+      }
+     }
+    },
+    "clip": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Opt-in for video-capable vision models: also encode recent live history into a compact H.264 .mp4 in the shared cache and return its clip_path.",
+     "properties": {
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "window_ms": {
+       "type": "integer",
+       "minimum": 400,
+       "maximum": 5000,
+       "description": "Lookback duration in milliseconds (default 3500, up to 5000)."
+      },
+      "max_width": {
+       "type": "integer",
+       "minimum": 128,
+       "maximum": 960,
+       "description": "Video width in pixels (default 480; rounded to an even size for H.264)."
+      },
+      "fps": {
+       "type": "integer",
+       "minimum": 4,
+       "maximum": 20,
+       "description": "Playback frame rate matching real wall-clock pacing (default 10)."
+      },
+      "enhance": {
+       "enum": [
+        "none",
+        "legible"
+       ]
+      }
+     }
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "feed",
+    "rules"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "update_live_job",
+  "description": "Change a running reflex without stopping it: replace its action loop, its held keys or its interval. Takes effect at the next iteration; stop conditions are unchanged.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "job": {
+     "type": "string",
+     "minLength": 1
+    },
+    "actions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "key": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "hold_ms": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2000
+       },
+       "focus_id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "click": {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         },
+         "capture": {
+          "type": "object",
+          "properties": {
+           "window_id": {
+            "type": "string"
+           },
+           "region": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Optional screenshot crop [left, top, right, bottom]. Searches only this area via local OCR."
+           },
+           "surfaces": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "region": {
+               "type": "array",
+               "items": {
+                "type": "integer",
+                "minimum": 0
+               },
+               "minItems": 4,
+               "maxItems": 4,
+               "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+              }
+             },
+             "required": [
+              "id",
+              "region"
+             ],
+             "additionalProperties": false
+            }
+           }
+          },
+          "required": [
+           "window_id",
+           "region"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "x",
+         "y",
+         "capture"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "minItems": 1,
+     "maxItems": 4
+    },
+    "held": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20
+     },
+     "description": "Keys kept down for the whole job (for example a movement direction) while the actions tap other keys. Released when the job ends, is cancelled or loses focus."
+    },
+    "interval_ms": {
+     "type": "integer",
+     "minimum": 30,
+     "maximum": 2000
+    },
+    "track": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "For a tracker job: the fields to change (others keep their values).",
+     "properties": {
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "sample": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "region_space": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "region",
+        "image_size"
+       ],
+       "description": "Set when region and sample were measured on a returned picture: that result's region and image_size.",
+       "properties": {
+        "region": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "minItems": 4,
+         "maxItems": 4,
+         "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+        },
+        "image_size": {
+         "type": "array",
+         "minItems": 2,
+         "maxItems": 2,
+         "items": {
+          "type": "integer",
+          "minimum": 1
+         }
+        }
+       }
+      },
+      "left_key": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 20
+      },
+      "right_key": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 20
+      },
+      "tolerance": {
+       "type": "number",
+       "minimum": 0.01,
+       "maximum": 0.6,
+       "description": "Colour distance that still counts as a match, 0-1 (default 0.12)."
+      },
+      "target": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "deadband": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 0.5,
+       "description": "Error ignored around the target (default 0.05)."
+      },
+      "gain": {
+       "type": "number",
+       "minimum": 0.1,
+       "maximum": 20,
+       "description": "Share of each period the key is held per unit of error (default 3)."
+      },
+      "period_ms": {
+       "type": "integer",
+       "minimum": 20,
+       "maximum": 500,
+       "description": "Length of one control cycle (default 60)."
+      },
+      "ease_keys": {
+       "type": "array",
+       "maxItems": 4,
+       "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+       },
+       "description": "Held keys to let go of while the error is above ease_above (for example the accelerator in a sharp bend), and whenever nothing matches."
+      },
+      "ease_above": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "min_coverage": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 0.9
+      },
+      "max_coverage": {
+       "type": "number",
+       "minimum": 0.1,
+       "maximum": 1,
+       "description": "A reading that fills more of the band than this is blind (everything looks alike), not centred: no steering, ease off. Default 0.92."
+      },
+      "measure": {
+       "enum": [
+        "colour",
+        "edges"
+       ],
+       "description": "colour (default): centre of the pixels that match the sample. edges: walk outward from the sample's column until the brightness steps, and take the middle of that span; use it with a thin band where the lane and its surroundings share a colour but are divided by a line or kerb."
+      },
+      "edge_threshold": {
+       "type": "number",
+       "minimum": 0.01,
+       "maximum": 0.9,
+       "description": "edges: brightness step that counts as an edge, 0-1 (default 0.06)."
+      },
+      "stuck": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "keys"
+       ],
+       "description": "Recovery when the band stops changing for still_ms (default 1500): everything is released and these keys are held for hold_ms (default 1200), then the loop resumes.",
+       "properties": {
+        "keys": {
+         "type": "array",
+         "minItems": 1,
+         "maxItems": 4,
+         "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+         }
+        },
+        "still_ms": {
+         "type": "integer",
+         "minimum": 300,
+         "maximum": 10000
+        },
+        "hold_ms": {
+         "type": "integer",
+         "minimum": 100,
+         "maximum": 5000
+        }
+       }
+      }
+     }
+    },
+    "look": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Also return the newest frame with this reply (one call instead of two). max_width 96-960 (default 480): a small picture is much cheaper to read.",
+     "properties": {
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "max_width": {
+       "type": "integer",
+       "minimum": 96,
+       "maximum": 960
+      }
+     }
+    },
+    "clip": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Opt-in for video-capable vision models: also encode recent live history into a compact H.264 .mp4 in the shared cache and return its clip_path.",
+     "properties": {
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "window_ms": {
+       "type": "integer",
+       "minimum": 400,
+       "maximum": 5000,
+       "description": "Lookback duration in milliseconds (default 3500, up to 5000)."
+      },
+      "max_width": {
+       "type": "integer",
+       "minimum": 128,
+       "maximum": 960,
+       "description": "Video width in pixels (default 480; rounded to an even size for H.264)."
+      },
+      "fps": {
+       "type": "integer",
+       "minimum": 4,
+       "maximum": 20,
+       "description": "Playback frame rate matching real wall-clock pacing (default 10)."
+      },
+      "enhance": {
+       "enum": [
+        "none",
+        "legible"
+       ]
+      }
+     }
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    }
+   },
+   "required": [
+    "feed",
+    "job"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "live_job_status",
+  "description": "Progress of the active live job: iterations, actions sent, elapsed and remaining time, current actions and held keys; a tracker also reports its latest reading. Sends nothing.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "look": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Also return the newest frame with this reply (one call instead of two). max_width 96-960 (default 480): a small picture is much cheaper to read.",
+     "properties": {
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "max_width": {
+       "type": "integer",
+       "minimum": 96,
+       "maximum": 960
+      }
+     }
+    },
+    "clip": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Opt-in for video-capable vision models: also encode recent live history into a compact H.264 .mp4 in the shared cache and return its clip_path.",
+     "properties": {
+      "region": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      "window_ms": {
+       "type": "integer",
+       "minimum": 400,
+       "maximum": 5000,
+       "description": "Lookback duration in milliseconds (default 3500, up to 5000)."
+      },
+      "max_width": {
+       "type": "integer",
+       "minimum": 128,
+       "maximum": 960,
+       "description": "Video width in pixels (default 480; rounded to an even size for H.264)."
+      },
+      "fps": {
+       "type": "integer",
+       "minimum": 4,
+       "maximum": 20,
+       "description": "Playback frame rate matching real wall-clock pacing (default 10)."
+      },
+      "enhance": {
+       "enum": [
+        "none",
+        "legible"
+       ]
+      }
+     }
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    }
+   },
+   "required": [
+    "feed"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "start_checked_chain",
+  "description": "Dispatch one action per step and advance only after its expected live condition is observed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "max_duration_ms": {
+     "type": "integer",
+     "minimum": 100,
+     "maximum": 600000,
+     "description": "Up to ten minutes. A long job is steered with update_live_job and read with live_job_status / latest_frame while it runs."
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "steps": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 12,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "action",
+       "expect",
+       "timeout_ms"
+      ],
+      "properties": {
+       "action": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         },
+         "hold_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2000
+         },
+         "focus_id": {
+          "type": "string",
+          "minLength": 1
+         },
+         "click": {
+          "type": "object",
+          "properties": {
+           "x": {
+            "type": "number"
+           },
+           "y": {
+            "type": "number"
+           },
+           "capture": {
+            "type": "object",
+            "properties": {
+             "window_id": {
+              "type": "string"
+             },
+             "region": {
+              "type": "array",
+              "items": {
+               "type": "integer",
+               "minimum": 0
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "Optional screenshot crop [left, top, right, bottom]. Searches only this area via local OCR."
+             },
+             "surfaces": {
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "string"
+                },
+                "region": {
+                 "type": "array",
+                 "items": {
+                  "type": "integer",
+                  "minimum": 0
+                 },
+                 "minItems": 4,
+                 "maxItems": 4,
+                 "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+                }
+               },
+               "required": [
+                "id",
+                "region"
+               ],
+               "additionalProperties": false
+              }
+             }
+            },
+            "required": [
+             "window_id",
+             "region"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "required": [
+           "x",
+           "y",
+           "capture"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "expect": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "name",
+         "kind"
+        ],
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         },
+         "kind": {
+          "enum": [
+           "dialog",
+           "text",
+           "still",
+           "visual_change",
+           "timeout"
+          ]
+         },
+         "region": {
+          "type": "array",
+          "items": {
+           "type": "number",
+           "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+         },
+         "contains": {
+          "type": "string",
+          "maxLength": 128
+         },
+         "when_dialog": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+         },
+         "transition": {
+          "enum": [
+           "appears",
+           "disappears",
+           "either"
+          ]
+         },
+         "match_mode": {
+          "enum": [
+           "substring",
+           "whole_word",
+           "fuzzy"
+          ],
+          "description": "fuzzy: tolerate OCR misreads (stylised or pixel fonts); look-alike letters are folded and the best window must reach min_ratio."
+         },
+         "min_ratio": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 1,
+          "description": "fuzzy only: required similarity, default 0.72."
+         },
+         "after_ms": {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 25000
+         },
+         "threshold": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "Mean pixel difference of the region, 0-1 (default 0.045). A full scene cut is usually 0.05-0.2; values above 0.25 rarely fire."
+         },
+         "compare": {
+          "enum": [
+           "previous",
+           "baseline"
+          ],
+          "description": "visual_change only. previous (default): against the frame before, catches cuts and motion. baseline: against the picture when the rule was armed, catches fades and slow loads; use it on a region that is otherwise static."
+         },
+         "region_space": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "region",
+           "image_size"
+          ],
+          "description": "Set when region was read off a returned live image instead of feed pixels: pass that result's region and image_size unchanged and the driver converts.",
+          "properties": {
+           "region": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+           },
+           "image_size": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+             "type": "integer",
+             "minimum": 1
+            }
+           }
+          }
+         },
+         "still_ms": {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 5000
+         }
+        }
+       },
+       "timeout_ms": {
+        "type": "integer",
+        "minimum": 100,
+        "maximum": 8000
+       }
+      }
+     }
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "feed",
+    "steps",
+    "max_duration_ms"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "cancel_live_job",
+  "description": "Cancel the active live job and release its pressed keys.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "feed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "job": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "feed",
+    "job"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "inspect_ui",
+  "description": "Number visible controls from Windows UI Automation and OCR, with window pixels and a marked frame.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "previous_frame": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 160
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "zoom_ui",
+  "description": "Lossless native-resolution crop of the latest UI frame. Specify a region or element number; optional enlargement does not add native detail.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "frame": {
+     "type": "string"
+    },
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+    },
+    "element": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "factor": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "frame"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "click_ui",
+  "description": "Click a numbered element from the latest UI frame after verifying its pixels and window geometry have not changed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "frame": {
+     "type": "string"
+    },
+    "element": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "deadline_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Absolute Unix timestamp in milliseconds; do not dispatch input past it."
+    },
+    "ignore_regions": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+     }
+    },
+    "observe": {
+     "type": "boolean",
+     "description": "Capture before and after input and compare the selected pixels."
+    },
+    "observe_region": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 4,
+       "maxItems": 4,
+       "description": "Capture-relative pixel bounds [left, top, right, bottom]."
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Override the attachment's default region. Null watches the full capture."
+    },
+    "return_image": {
+     "type": "boolean",
+     "default": false,
+     "description": "Include an inline image; explicitly request it on text tools."
+    },
+    "settle_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2000
+    },
+    "wait_for_change_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 5000,
+     "description": "Wait up to this many milliseconds for a visual change after settling."
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    },
+    "space": {
+     "enum": [
+      "pixel",
+      "window_fraction"
+     ]
+    }
+   },
+   "required": [
+    "frame",
+    "element"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "list_keys",
+  "description": "List shared key names, aliases, game controls and chord syntax.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "launch_app",
+  "description": "Start a program in this machine's interactive desktop session (not the ssh session), like Win+R. Returns its process id and any new top-level windows. Refused during configured quiet hours.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "command"
+   ],
+   "properties": {
+    "command": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Executable path or name on PATH (e.g. notepad.exe)."
+    },
+    "args": {
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "type": "string"
+     }
+    },
+    "cwd": {
+     "type": "string",
+     "minLength": 1
+    },
+    "env": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "Extra environment variables for the program (%VAR% expanded), e.g. a scratch LOCALAPPDATA."
+    },
+    "wait_window_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 30000,
+     "description": "Wait up to this long for a new window (default 5000)."
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    }
+   }
+  }
+ },
+ {
+  "name": "close_window",
+  "description": "Ask a window to close (WM_CLOSE, like its X button). Reports whether it closed and any new dialog it opened (for example a save prompt). Never forces a process to end.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "window_id"
+   ],
+   "properties": {
+    "window_id": {
+     "type": "string"
+    },
+    "wait_ms": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 10000
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    }
+   }
+  }
+ },
+ {
+  "name": "guard_status",
+  "description": "Read this machine's quiet-hours guard status: machine name, local time, configured blocked hours, whether headed input/window/launch tools are allowed now, any temporary exception in force, and user idle time. Read-only.",
+  "inputSchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {}
+  }
+ },
+ {
+  "name": "restore_window",
+  "description": "Explicitly unminimize the named window.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "window_id": {
+     "type": "string"
+    },
+    "yield_to_user": {
+     "type": "boolean",
+     "default": true
+    }
+   },
+   "required": [
+    "window_id"
+   ],
+   "additionalProperties": false
+  }
+ }
+]
