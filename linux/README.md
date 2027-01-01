@@ -16,9 +16,12 @@ see `../LICENSE` and `../LICENSING.md`.
   `burst_sheet`, `live_clip`, `watch`, `await_event`, and `turn_state` never
   steal focus or reorder windows.
 - **Rolling H.264 clips (`live_clip`):** Encodes up to 5 seconds of buffered
-  PipeWire history into an even-dimension H.264 `.mp4` stored in the shared ring
-  cache (`../common/screen_cache.py`). Set `AETHERION_CU_INLINE_CLIP=1` (enabled
-  by `remote.py`) to relay clips back over SSH stdio via
+  PipeWire history (`RawRing`, adaptive 85–200 ms cadence, 400 MB cap) into an
+  even-dimension H.264 `.mp4` stored in the shared 10 GB disk ring cache
+  (`../common/screen_cache.py`). See [RING-BUFFERS.md](RING-BUFFERS.md) for
+  setup, tuning, the priority-shedding SQLite archive (`frame_archive.py`), and
+  technical references. Set `AETHERION_CU_INLINE_CLIP=1` (enabled by
+  `remote.py`) to relay clips back over SSH stdio via
   `../common/clip_relay.py`.
 - **Precision input:** `click`, `app_click`, `click_ui`, `drag`, `scroll`,
   `nudge_pointer`, `type_text`, `press_key`, `press_keys`, `hold_key`,
