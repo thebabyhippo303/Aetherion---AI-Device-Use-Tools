@@ -22,6 +22,8 @@ accounts you are allowed to automate. They contain nothing for passing CAPTCHAs 
 
 Read all documentation extensively before using and understand the risks.
 
+Discuss and confer with your LLM. Much of how this was developed was by having them do tasks and asking them what would make it easier for them. 
+
 ## Licence
 
 GNU Affero General Public License v3.0 only, or a commercial licence: see [`LICENSING.md`](LICENSING.md). Outside
