@@ -20,6 +20,8 @@ Each folder's README has its requirements, setup and limits. The ring buffers ar
 The drivers act with your mouse, keyboard and touch screen, inside your own signed-in sessions. Use them on machines and
 accounts you are allowed to automate. They contain nothing for passing CAPTCHAs or bot checks.
 
+Read all documentation extensively before using and understand the risks.
+
 ## Licence
 
 GNU Affero General Public License v3.0 only, or a commercial licence: see [`LICENSING.md`](LICENSING.md). Outside
