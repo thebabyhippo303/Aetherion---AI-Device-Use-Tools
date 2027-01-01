@@ -1,5 +1,5 @@
 # Copyright (c) 2026-2027 The Nimbus Project.
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-only
 """Stage a remote computer-use clip from the existing MCP reply, not a second SSH connection."""
 import base64
 import json

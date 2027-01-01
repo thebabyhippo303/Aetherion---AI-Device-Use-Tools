@@ -1,5 +1,5 @@
 # Copyright (c) 2026-2027 The Nimbus Project.
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-only
 """One picture cache shared by the drivers: a ring on disk; when it is full the newest picture evicts the oldest.
 
     <root>/computer-use/   the desktop drivers: stills, and their frame archive
