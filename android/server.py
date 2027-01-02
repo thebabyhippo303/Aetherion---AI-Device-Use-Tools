@@ -219,6 +219,8 @@ def after_input(args, before, result):
         time.sleep(0.4)
         im = shot()
     result["frame_changed"] = changed(before, im)
+    result["width"] = im.width
+    result["height"] = im.height
     return result, (im if args.get("return_image", True) else None)
 
 

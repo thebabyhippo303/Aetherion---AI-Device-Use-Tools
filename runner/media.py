@@ -6,6 +6,7 @@ import base64
 import binascii
 import json
 import os
+import struct
 import subprocess
 import tempfile
 
@@ -13,6 +14,60 @@ CLIP_TYPES = {".mp4": "video/mp4", ".webm": "video/webm"}
 CLIP_LIMIT = 50_000_000
 KEEP_VIDEOS = 1
 REMOVED = "[older picture or clip removed]"
+
+
+def image_size(data):
+    """(width, height) from raw PNG, JPEG, or WebP bytes (or base64 string), or None if unrecognized."""
+    if isinstance(data, str):
+        try:
+            raw = base64.b64decode(data[:131072], validate=False)
+        except (binascii.Error, ValueError):
+            return None
+    else:
+        raw = bytes(data)
+    if len(raw) >= 24 and raw[:8] == b"\x89PNG\r\n\x1a\n" and raw[12:16] == b"IHDR":
+        w, h = struct.unpack(">II", raw[16:24])
+        return (w, h) if w > 0 and h > 0 else None
+    if len(raw) >= 30 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        chunk = raw[12:16]
+        if chunk == b"VP8X":
+            w = 1 + int.from_bytes(raw[24:27], "little")
+            h = 1 + int.from_bytes(raw[27:30], "little")
+            return (w, h) if w > 0 and h > 0 else None
+        if chunk == b"VP8 " and raw[23:26] == b"\x9d\x01\x2a":
+            w, h = struct.unpack("<HH", raw[26:30])
+            return (w & 0x3FFF, h & 0x3FFF)
+        if chunk == b"VP8L" and raw[20] == 0x2F:
+            bits = struct.unpack("<I", raw[21:25])[0]
+            return ((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1)
+    if len(raw) >= 4 and raw[:2] == b"\xff\xd8":
+        i = 2
+        while i + 4 <= len(raw):
+            while i < len(raw) and raw[i] != 0xFF:
+                i += 1
+            while i < len(raw) and raw[i] == 0xFF:
+                i += 1
+            if i >= len(raw):
+                break
+            marker = raw[i]
+            i += 1
+            if marker in (0xD8, 0xD9, 0x01) or 0xD0 <= marker <= 0xD7:
+                continue
+            if i + 2 > len(raw):
+                break
+            seg_len = struct.unpack(">H", raw[i:i + 2])[0]
+            if seg_len < 2 or i + seg_len > len(raw):
+                break
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF) and seg_len >= 7:
+                h, w = struct.unpack(">HH", raw[i + 3:i + 7])
+                return (w, h) if w > 0 and h > 0 else None
+            i += seg_len
+    return None
+
+
+def _dim_note(data):
+    sz = image_size(data)
+    return f" ({sz[0]}x{sz[1]} pixels; coordinates 0..{sz[0] - 1}, 0..{sz[1] - 1})" if sz else ""
 
 
 def data_uri(mime, data):
@@ -98,8 +153,9 @@ def convert(result, label, video, clip_frames, max_text):
                 text = json.dumps(body, ensure_ascii=False)
             texts.append(text)
         elif kind == "image":
-            parts.append({"type": "text", "text": f"Picture from {label}:"})
-            parts.append({"type": "image_url", "image_url": {"url": data_uri(block.get("mimeType", "image/png"), block.get("data", ""))}})
+            b64 = block.get("data", "")
+            parts.append({"type": "text", "text": f"Picture from {label}{_dim_note(b64)}:"})
+            parts.append({"type": "image_url", "image_url": {"url": data_uri(block.get("mimeType", "image/png"), b64)}})
         else:
             texts.append(f"[a {kind} block the runner cannot pass on]")
     for path, inline in dict.fromkeys(clips):
@@ -111,7 +167,7 @@ def convert(result, label, video, clip_frames, max_text):
             else:
                 stills = frames(data, clip_frames)
                 for number, still in enumerate(stills, 1):
-                    parts.append({"type": "text", "text": f"Frame {number} of {len(stills)} (oldest first) of the clip from {label}:"})
+                    parts.append({"type": "text", "text": f"Frame {number} of {len(stills)} (oldest first) of the clip from {label}{_dim_note(still)}:"})
                     parts.append({"type": "image_url", "image_url": {"url": data_uri("image/jpeg", still)}})
         except ValueError as exc:
             texts.append(f"[clip not attached: {exc}]")

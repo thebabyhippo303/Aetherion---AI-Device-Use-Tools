@@ -19,6 +19,12 @@ class T(unittest.TestCase):
         du.STATE.update(serial="t", scale={"t": 0.5}, size={"t": (1920, 1080)})
         self.assertEqual(du.dev_xy(100, 50), (200, 100))
         with self.assertRaises(ValueError): du.dev_xy(2000, 50)
+    def test_after_input_reports_picture_dimensions(self):
+        im = Image.new("RGB", (1600, 900), "black")
+        with mock.patch.object(du, "shot", return_value=im):
+            res, got = du.after_input({"settle_ms": 0}, None, {"action": "tap"})
+        self.assertEqual((res["width"], res["height"]), (1600, 900))
+        self.assertIs(got, im)
     def test_changed(self):
         a = Image.new("RGB", (40, 40), "black"); b = Image.new("RGB", (40, 40), "white")
         self.assertFalse(du.changed(a, a.copy())); self.assertTrue(du.changed(a, b)); self.assertIsNone(du.changed(None, a))

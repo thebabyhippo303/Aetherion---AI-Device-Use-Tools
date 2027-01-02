@@ -178,6 +178,10 @@ class Loop(Base):
         self.assertEqual(urls, [media.data_uri("image/png", png(3)), media.data_uri("image/png", png(4))])
         notes = [p for p in parts_of(model.requests[-1]["body"], "text") if p["text"] == media.REMOVED]
         self.assertEqual(len(notes), 2)
+        captions = [p["text"] for p in parts_of(model.requests[1]["body"], "text") if p["text"].startswith("Picture from ")]
+        self.assertEqual(len(captions), 2)
+        self.assertTrue(all("(1x1 pixels; coordinates 0..0, 0..0):" in c for c in captions), captions)
+        self.assertEqual(media.image_size(png(1)), (1, 1))
 
     def test_video_is_sent_as_video_url_and_only_the_newest_clip_stays(self):
         (self.folder / "clip.mp4").write_bytes(b"file clip bytes")
